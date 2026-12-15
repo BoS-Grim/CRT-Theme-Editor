@@ -1,2 +1,88 @@
-# CRT-Theme-Editor
-Scan Line: change how the moving scan line looks on a Pip-Boy 3000 Mk V
+# CRT Theme Editor
+
+An app for the Pip-Boy 3000 Mk V (The Wand Company) that changes how the moving
+scan line looks.
+
+![CRT Theme Editor on the Pip-Boy](screenshot.png)
+
+The stock scan line adds an equal amount of red, green and blue to whatever it
+passes over. On a theme whose main colour is already at full brightness, that
+can only make the line whiter. This app brightens the line along your theme's
+own colour instead.
+
+| Style               | What the line does                                                                                             |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| ORIGINAL            | The stock line.                                                                                                |
+| TRIAL 1 PURE COLOUR | The whole picture is 15% dimmer, and the line lifts it back to full. Subtle.                                   |
+| TRIAL 4 BRIGHT ROWS | Stock brightness. Inside the line the dim rows rise to full, so the line is about a third brighter.            |
+| TRIAL 5 BALANCED    | Stock brightness. Inside the line the dim rows rise halfway and every dark and middle shade goes up one step.  |
+
+`GLOW ON BLACK` adds a faint glow of the theme colour to the black background
+inside the line (off, low or high).
+
+## Install
+
+Copy the two files in [`sdcard/`](sdcard) to the same places on the Pip-Boy's
+SD card:
+
+| File in this repository       | Goes to on the SD card |
+| ----------------------------- | ---------------------- |
+| `sdcard/USER/crtline.js`      | `USER/crtline.js`      |
+| `sdcard/APPINFO/crtline.info` | `APPINFO/crtline.info` |
+
+You can do that with the card in a card reader, or over USB with the file
+manager on [pip-boy.com](https://www.pip-boy.com/3000-mk-v/file-manager). The
+app then appears as **CRT Theme Editor** under INV > APPS.
+
+## Using it
+
+| Input                   | Action                                  |
+| ----------------------- | --------------------------------------- |
+| Top-left knob (rotate)  | Move between the rows                   |
+| Top-right knob (rotate) | Change the style or the glow            |
+| Top-left knob (press)   | Change the value, or choose an exit row |
+| Top-right torch button  | Cycle screen brightness                 |
+| Power button            | Sleep (the app closes itself)           |
+
+Changes show at once. `SAVE AND EXIT` keeps the style: the Pip-Boy loads it
+every time it starts. `EXIT WITHOUT SAVING` puts back what was saved before.
+
+## Going back to the stock line
+
+Save `ORIGINAL` in the app, or choose `Set to default` in the Pip-Boy's own
+colour menu. Changing the theme colour in that menu also brings back the stock
+line; open the app again to re-apply a style in the new colour.
+
+## How it works
+
+The Pip-Boy draws every screen through four tables of 16 colours: bright rows,
+dark rows, and the same two again for rows inside the moving line. The app only
+rewrites those tables (`Pip.setPalette`) and stores them in the OS settings
+(`settings.palette` in `settings.json`), the same place the built-in colour menu
+stores its palette. Nothing else on the Pip-Boy is changed.
+
+It also keeps your choice of style and glow in `USER/CRTLINE/SET.JSON`.
+
+## Tested
+
+On a Pip-Boy 3000 Mk V with firmware 1.35: the app opens from INV > APPS,
+changes show at once, `SAVE AND EXIT` stores the style, and a saved style is
+still in force after a restart. `EXIT WITHOUT SAVING`, the power button and
+sleep have been tested in a simulator only, not yet on the device.
+
+This version is for the Mk V only. It will not run on the Pip-Boy 3000 (3000a).
+
+## Source
+
+[`source/`](source) holds the TypeScript source in the layout of the community
+repository,
+[CodyTolene/pip-boy-3000-mk-v-apps](https://github.com/CodyTolene/pip-boy-3000-mk-v-apps),
+where the app has also been submitted
+([pull request 16](https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16)).
+`sdcard/USER/crtline.js` is the file that repository's build makes from it.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+Written with Claude's help. Not affiliated with Bethesda or The Wand Company.
