@@ -3,6 +3,9 @@
 An app for the Pip-Boy 3000 Mk V (The Wand Company) that changes how the moving
 scan line looks.
 
+> **Mk V only, for now.** It will not run on the Pip-Boy 3000 (3000a) yet. A
+> version for that model is planned.
+
 ![CRT Theme Editor on the Pip-Boy](screenshot.png)
 
 The stock scan line adds an equal amount of red, green and blue to whatever it
@@ -69,8 +72,6 @@ On a Pip-Boy 3000 Mk V with firmware 1.35: the app opens from INV > APPS,
 changes show at once, `SAVE AND EXIT` stores the style, and a saved style is
 still in force after a restart. `EXIT WITHOUT SAVING`, the power button and
 sleep have been tested in a simulator only, not yet on the device.
-
-This version is for the Mk V only. It will not run on the Pip-Boy 3000 (3000a).
 
 ## Source
 
