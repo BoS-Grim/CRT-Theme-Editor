@@ -100,6 +100,12 @@ and footer are sent once on opening and once for each style change.
 `settings.json` is untouched unless you choose `SAVE AND EXIT`, which writes
 the style and returns to the apps list with no error.
 
+## Patch notes
+
+Current version: **1.2.0**. The Pip-Boy's header and footer now stay on screen
+while the app is open. Every version's changes are in
+[PATCH_NOTES.md](PATCH_NOTES.md).
+
 ## Source
 
 [`source/`](source) holds the TypeScript source in the layout of the community
