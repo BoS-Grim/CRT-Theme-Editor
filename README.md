@@ -16,9 +16,9 @@ own colour instead.
 | Style               | What the line does                                                                                             |
 | ------------------- | -------------------------------------------------------------------------------------------------------------- |
 | ORIGINAL            | The stock line.                                                                                                |
-| TRIAL 1 PURE COLOUR | The whole picture is 15% dimmer, and the line lifts it back to full. Subtle.                                   |
-| TRIAL 4 BRIGHT ROWS | Stock brightness. Inside the line the dim rows rise to full, so the line is about a third brighter.            |
-| TRIAL 5 BALANCED    | Stock brightness. Inside the line the dim rows rise halfway and every dark and middle shade goes up one step.  |
+| PURE COLOUR         | The whole picture is 15% dimmer, and the line lifts it back to full. Subtle.                                   |
+| BRIGHT ROWS         | Stock brightness. Inside the line the dim rows rise to full, so the line is about a third brighter.            |
+| BALANCED            | Stock brightness. Inside the line the dim rows rise halfway and every dark and middle shade goes up one step.  |
 
 `GLOW ON BLACK` adds a faint glow of the theme colour to the black background
 inside the line (off, low or high).
@@ -42,13 +42,15 @@ app then appears as **CRT Theme Editor** under INV > APPS.
 | Input                   | Action                                  |
 | ----------------------- | --------------------------------------- |
 | Top-left knob (rotate)  | Move between the rows                   |
-| Top-right knob (rotate) | Change the style or the glow            |
+| Top-right knob (rotate) | Move between the rows                   |
 | Top-left knob (press)   | Change the value, or choose an exit row |
 | Top-right torch button  | Cycle screen brightness                 |
 | Power button            | Sleep (the app closes itself)           |
 
 Changes show at once. `SAVE AND EXIT` keeps the style: the Pip-Boy loads it
-every time it starts. `EXIT WITHOUT SAVING` puts back what was saved before.
+every time it starts. `EXIT WITHOUT SAVING` puts back what was saved before,
+and so does leaving the app any other way (the mode dial, the power button,
+sleep): a style you only tried never stays on screen.
 
 ## Where it applies
 
@@ -56,7 +58,7 @@ The style shows wherever the Pip-Boy draws its moving scan line.
 
 The STAT and MAP screens are videos, and the firmware draws video without the
 moving line, so there is no line to change there. The stock line is absent
-there too. With `TRIAL 1 PURE COLOUR` saved, video on those screens is about 15%
+there too. With `PURE COLOUR` saved, video on those screens is about 15%
 dimmer, because that style dims the whole picture and the line that lifts it
 back never crosses video.
 
@@ -79,17 +81,17 @@ It also keeps your choice of style and glow in `USER/CRTLINE/SET.JSON`.
 ## Tested
 
 On a Pip-Boy 3000 Mk V with firmware 1.35: the app opens from INV > APPS,
-changes show at once, `SAVE AND EXIT` stores the style, and a saved style is
-still in force after a restart. `EXIT WITHOUT SAVING`, the power button and
-sleep have been tested in a simulator only, not yet on the device.
+changes show at once, both wheels move between the rows, `SAVE AND EXIT` stores
+the style, and a saved style is still in force after a restart. An unsaved
+style is undone by `EXIT WITHOUT SAVING` and by the call the Pip-Boy makes when
+you leave with the mode dial. The power button and sleep close the app through
+the same code; those two have been tested in a simulator only.
 
 ## Source
 
 [`source/`](source) holds the TypeScript source in the layout of the community
 repository,
-[CodyTolene/pip-boy-3000-mk-v-apps](https://github.com/CodyTolene/pip-boy-3000-mk-v-apps),
-where the app has also been submitted
-([pull request 16](https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16)).
+[CodyTolene/pip-boy-3000-mk-v-apps](https://github.com/CodyTolene/pip-boy-3000-mk-v-apps).
 `sdcard/USER/crtline.js` is the file that repository's build makes from it.
 
 ## License
