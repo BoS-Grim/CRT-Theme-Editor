@@ -3,6 +3,15 @@
 Newest first. To update, copy the two files in [`sdcard/`](sdcard) over the
 old ones on the Pip-Boy's SD card. Your saved style is kept.
 
+## 1.3.1 (16 December 2026)
+
+- Fix: with `LINE OVER TOP AND BOTTOM BARS` on, the STAT and MAP screens (and
+  any other screen that plays video) were spoilt, because video is drawn over
+  part of the bars. Those screens are now left exactly as the Pip-Boy draws
+  them; the line crosses the bars everywhere else.
+- Opening 1.3.1 replaces the routine 1.3.0 left in memory, so there is no
+  need to switch the Pip-Boy off first.
+
 ## 1.3.0 (16 December 2026)
 
 - New setting, `LINE OVER TOP AND BOTTOM BARS`. On a stock Pip-Boy the moving

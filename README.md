@@ -76,7 +76,10 @@ with the effect on while the line is near them, plus the black rows between
 the bars and the middle of the screen, so the line and its glow run the full
 height.
 
-- It works on every screen of the main menu, not only in this app.
+- It works on the main menu's screens, not only in this app.
+- **Screens that play video are left exactly as the Pip-Boy draws them**
+  (STAT, MAP, INV > ATTACHMENTS and others). Video is drawn over part of the
+  bars, so the line stops at the bars there, as on a stock Pip-Boy.
 - It stops while any app is open, so it never draws over an app.
 - **It lives in memory, so it is gone when the Pip-Boy is switched off.** Open
   CRT Theme Editor once after switching on and it starts again (no need to
@@ -137,10 +140,14 @@ times. How it looks was checked by eye on the real screen: the line crosses
 both bars and the black rows beside them, and nothing stays lit afterwards.
 It has not been tested through sleep, or on firmware other than 1.35.
 
+Version 1.3.1: on STAT and MAP nothing extra is sent during a whole sweep of
+the line, and on a screen without video the counts are as above. Opening
+1.3.1 replaced the routine 1.3.0 had left in memory.
+
 ## Patch notes
 
-Current version: **1.3.0**. New setting: the moving line can cross the
-Pip-Boy's top and bottom bars too. Every version's changes are in
+Current version: **1.3.1**. The moving line can cross the Pip-Boy's top and
+bottom bars too (a setting), except on screens that play video. Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).
 
 ## Source
