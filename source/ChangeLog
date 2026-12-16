@@ -3,3 +3,13 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
 - First version: original line plus three styles (pure colour with headroom,
   bright rows, balanced) and a glow-on-black setting. The choice is saved in
   the OS settings, the way the built-in colour menu saves its palette.
+
+1.1.0
+- An unsaved preview no longer stays on screen after the app closes: leaving
+  by the mode dial, the power button or sleep now puts the saved look back,
+  the same as EXIT WITHOUT SAVING.
+- The styles are named PURE COLOUR, BRIGHT ROWS and BALANCED (they were
+  TRIAL 1, 4 and 5).
+- The top wheel moves between the rows like the left wheel; a left-wheel
+  press changes the value. (The top wheel used to change values.)
+- The theme colour is read once when the app opens.
