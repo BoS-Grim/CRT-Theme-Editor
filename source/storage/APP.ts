@@ -15,6 +15,10 @@
 //  settings (settings.palette) exactly as the built-in colour menu stores
 //  them, so the Pip-Boy loads them at start-up. Choosing "Set to default" in
 //  the built-in colour menu puts the stock tables back.
+//
+//  The menu is drawn on bC, the firmware's own 400 x 210 content buffer, and
+//  sent with the firmware's own bC.flip(), so the app makes no screen buffer
+//  of its own and the header and footer stay as the Pip-Boy drew them.
 
 (function (): void {
   if (Pip.removeSubmenu) Pip.removeSubmenu();
@@ -22,13 +26,10 @@
   if (Pip.remove) Pip.remove();
   delete Pip.remove;
 
-  let G: Graphics | undefined = Graphics.createArrayBuffer(400, 300, 2, {
-    msb: true,
-    buffer: E.toArrayBuffer(E.memoryArea(0x10000000 + 32768, 30000)),
-  });
-  G.flip = (): void => {
-    if (G) Pip.blitImage(G, 40, 11);
-  };
+  // The firmware's content buffer. Until 1.1.0 the app made a 400 x 300
+  // buffer of its own at the same address, which also covered most of the
+  // header buffer (bH) in memory.
+  const G = bC;
 
   const DIR = 'USER/CRTLINE';
   const FILE = 'USER/CRTLINE/SET.JSON';
@@ -42,6 +43,8 @@
   let style = 3,
     glow = 1,
     row = 0,
+    // False once the app has closed.
+    open = true,
     // True once SAVE AND EXIT has stored the tables on screen. Until then,
     // closing the app any other way puts the stored tables back.
     kept = false,
@@ -103,8 +106,18 @@
     return p;
   }
 
+  // The header and footer are only sent when the Pip-Boy redraws them, so
+  // send them again whenever the tables change; otherwise they would keep
+  // the old colours until the app closes.
+  function chrome(): void {
+    if (typeof bH !== 'undefined' && bH.flip) bH.flip();
+    if (typeof bF !== 'undefined' && bF.flip) bF.flip();
+  }
+
   function apply(): void {
-    if (ok) Pip.setPalette(build(style, glow));
+    if (!ok) return;
+    Pip.setPalette(build(style, glow));
+    chrome();
   }
 
   // Put back what the Pip-Boy would load at start-up.
@@ -131,65 +144,63 @@
           .map((a: Uint16Array) => btoa(a.buffer as ArrayBuffer))
           .join(',');
       saveSettings();
-      try {
-        require('fs').mkdir(DIR);
-      } catch (er) {
-        // Folder already exists.
-      }
-      require('fs').writeFileSync(FILE, JSON.stringify({ s: style, g: glow }));
+      const fs = require('fs');
+      if (!fs.statSync(DIR)) fs.mkdir(DIR);
+      fs.writeFileSync(FILE, JSON.stringify({ s: style, g: glow }));
       kept = true;
       return true;
     } catch (er) {
+      // The screen says it could not save; the console says why.
+      print('CRT Theme Editor: save failed: ' + String(er));
       return false;
     }
   }
 
   function load(): void {
     try {
-      const t = require('fs').readFileSync(FILE);
-      if (t) {
-        const o = JSON.parse(t) as CrtChoice;
-        if (o.s >= 0 && o.s < 4) style = o.s;
-        if (o.g >= 0 && o.g < 3) glow = o.g;
-      }
-    } catch (er) {
+      const fs = require('fs');
       // No choice saved yet: start on the balanced style.
+      if (!fs.statSync(FILE)) return;
+      const o = JSON.parse(fs.readFileSync(FILE)) as CrtChoice;
+      if (o.s >= 0 && o.s < 4) style = o.s;
+      if (o.g >= 0 && o.g < 3) glow = o.g;
+    } catch (er) {
+      print('CRT Theme Editor: saved choice not read: ' + String(er));
     }
   }
 
   function line(i: number, y: number, t: string): void {
-    if (!G) return;
     if (i === row) {
-      G.setColor(1).fillRect(24, y - 12, 376, y + 12);
-      G.setColor(3).drawRect(24, y - 12, 376, y + 12);
+      G.setColor(1).fillRect(24, y - 11, 376, y + 11);
+      G.setColor(3).drawRect(24, y - 11, 376, y + 11);
     }
     G.setColor(3).drawString(t, 200, y);
   }
 
+  // The content buffer is 210 rows high.
   function draw(): void {
-    if (!G) return;
-    G.clear().setFontAlign(0, 0).setColor(3).setFontMonofonto23();
-    G.drawString('CRT THEME EDITOR', 200, 24);
-    G.setColor(2).drawLine(24, 42, 376, 42);
-    G.setFontMonofonto18();
+    if (!open) return;
+    G.clear().setFontAlign(0, 0).setColor(3).setFontMonofonto18();
+    G.drawString('CRT THEME EDITOR', 200, 13);
+    G.setColor(2).drawLine(24, 26, 376, 26);
     if (!ok) {
-      G.setColor(3).drawString('THIS FIRMWARE CANNOT', 200, 110);
-      G.drawString('CHANGE THE SCAN LINE', 200, 134);
-      G.setColor(2).drawString('PRESS LEFT WHEEL TO EXIT', 200, 200);
+      G.setColor(3).drawString('THIS FIRMWARE CANNOT', 200, 80);
+      G.drawString('CHANGE THE SCAN LINE', 200, 104);
+      G.setColor(2).drawString('PRESS LEFT WHEEL TO EXIT', 200, 160);
       return;
     }
-    line(0, 66, 'STYLE: ' + STYLES[style]);
-    line(1, 94, 'GLOW ON BLACK: ' + (style ? GLOWS[glow] : '-'));
-    line(2, 122, 'SAVE AND EXIT');
-    line(3, 150, 'EXIT WITHOUT SAVING');
+    line(0, 44, 'STYLE: ' + STYLES[style]);
+    line(1, 68, 'GLOW ON BLACK: ' + (style ? GLOWS[glow] : '-'));
+    line(2, 92, 'SAVE AND EXIT');
+    line(3, 116, 'EXIT WITHOUT SAVING');
     G.setColor(2).setFontMonofonto16();
-    G.drawString(note || 'WHEELS: MOVE   PRESS LEFT WHEEL: SELECT', 200, 180);
+    G.drawString(note || 'WHEELS: MOVE   PRESS LEFT WHEEL: SELECT', 200, 138);
     // Four blocks, black to bright, for watching the line cross each shade
     for (let i = 0; i < 4; i++) {
-      G.setColor(i).fillRect(32 + i * 85, 198, 112 + i * 85, 252);
-      G.setColor(2).drawRect(32 + i * 85, 198, 112 + i * 85, 252);
+      G.setColor(i).fillRect(32 + i * 85, 150, 112 + i * 85, 187);
+      G.setColor(2).drawRect(32 + i * 85, 150, 112 + i * 85, 187);
     }
-    G.setColor(2).drawString('WATCH THE LINE CROSS THE BLOCKS', 200, 270);
+    G.setColor(2).drawString('WATCH THE LINE CROSS THE BLOCKS', 200, 199);
   }
 
   function unhook(): void {
@@ -202,8 +213,8 @@
     Pip.removeListener('torch', onTorch);
     // An unsaved preview does not outlive the app, whichever way it closes:
     // an exit row, the mode dial, the power button or sleep.
-    if (G && !kept) revert();
-    G = undefined;
+    if (open && !kept) revert();
+    open = false;
     g.clear();
   }
 
@@ -269,15 +280,16 @@
 
   Pip.remove = unhook;
   load();
-  g.clear();
   apply();
   draw();
   Pip.on('knob1', onKnob1);
   Pip.on('knob2', onKnob2);
   Pip.on('torch', onTorch);
-  // The line is drawn each time the screen is sent, so keep sending it
+  // The line is drawn each time the content is sent, so keep sending it, as
+  // the Pip-Boy's own menus do. Nothing else sends it while the app is open:
+  // the firmware's 20 sends a second stop when its submenu is removed.
   flipInterval = setInterval(() => {
     if (Pip.sleeping || (global.BTN_POWER && BTN_POWER.read())) unhook();
-    else if (G) G.flip();
+    else if (open) G.flip();
   }, 50);
 })();
