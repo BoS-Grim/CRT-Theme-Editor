@@ -23,3 +23,13 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
 - A failed save or an unreadable saved choice is reported on the console
   instead of being swallowed; a missing folder or file is checked for, not
   caught.
+
+1.3.0
+- New setting, LINE OVER TOP AND BOTTOM BARS: a small routine re-sends the
+  header and footer with the scan effect on while the line is near them (and
+  the black rows between them and the content), on every main-menu screen.
+  It wraps checkMode, so it stops while an app is open. It lives in memory
+  until the Pip-Boy is switched off; opening the app starts it again when the
+  saved choice is ON. Nothing is written to internal flash.
+- Five menu rows; the layout is respaced to fit the content area.
+- The saved choice file gains "b"; files from 1.2.0 read as OFF.
