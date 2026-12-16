@@ -32,12 +32,7 @@
 
   const DIR = 'USER/CRTLINE';
   const FILE = 'USER/CRTLINE/SET.JSON';
-  const STYLES = [
-    'ORIGINAL',
-    'TRIAL 1  PURE COLOUR',
-    'TRIAL 4  BRIGHT ROWS',
-    'TRIAL 5  BALANCED',
-  ];
+  const STYLES = ['ORIGINAL', 'PURE COLOUR', 'BRIGHT ROWS', 'BALANCED'];
   const GLOWS = ['OFF', 'LOW', 'HIGH'];
   // Per style, in percent: how bright the normal picture is (the rest is
   // headroom for the line), and how far the dim rows rise inside the line.
@@ -47,6 +42,9 @@
   let style = 3,
     glow = 1,
     row = 0,
+    // True once SAVE AND EXIT has stored the tables on screen. Until then,
+    // closing the app any other way puts the stored tables back.
+    kept = false,
     note = '',
     lastKnob = 0,
     flipInterval: number | undefined,
@@ -139,6 +137,7 @@
         // Folder already exists.
       }
       require('fs').writeFileSync(FILE, JSON.stringify({ s: style, g: glow }));
+      kept = true;
       return true;
     } catch (er) {
       return false;
@@ -163,7 +162,6 @@
     if (i === row) {
       G.setColor(1).fillRect(24, y - 12, 376, y + 12);
       G.setColor(3).drawRect(24, y - 12, 376, y + 12);
-      if (i < 2) t = '< ' + t + ' >';
     }
     G.setColor(3).drawString(t, 200, y);
   }
@@ -185,7 +183,7 @@
     line(2, 122, 'SAVE AND EXIT');
     line(3, 150, 'EXIT WITHOUT SAVING');
     G.setColor(2).setFontMonofonto16();
-    G.drawString(note || 'LEFT WHEEL: MOVE   TOP WHEEL: CHANGE', 200, 180);
+    G.drawString(note || 'WHEELS: MOVE   PRESS LEFT WHEEL: SELECT', 200, 180);
     // Four blocks, black to bright, for watching the line cross each shade
     for (let i = 0; i < 4; i++) {
       G.setColor(i).fillRect(32 + i * 85, 198, 112 + i * 85, 252);
@@ -202,6 +200,9 @@
     Pip.removeListener('knob1', onKnob1);
     Pip.removeListener('knob2', onKnob2);
     Pip.removeListener('torch', onTorch);
+    // An unsaved preview does not outlive the app, whichever way it closes:
+    // an exit row, the mode dial, the power button or sleep.
+    if (G && !kept) revert();
     G = undefined;
     g.clear();
   }
@@ -216,9 +217,10 @@
     } else E.reboot();
   }
 
-  function change(dir: number): void {
-    if (row === 0) style = (style + dir + 4) % 4;
-    else if (row === 1 && style) glow = (glow + dir + 3) % 3;
+  // Step the value on the current row to its next choice.
+  function change(): void {
+    if (row === 0) style = (style + 1) % 4;
+    else if (row === 1 && style) glow = (glow + 1) % 3;
     else return;
     note = '';
     apply();
@@ -238,24 +240,26 @@
       Pip.knob1Click(dir);
       row = (row - dir + 4) % 4;
       draw();
-    } else if (row < 2) change(1);
+    } else if (row < 2) change();
     else if (!exitTimeout) {
-      if (row === 2) {
-        if (!store()) {
-          note = 'COULD NOT SAVE (NO SD CARD?)';
-          draw();
-          return;
-        }
-      } else revert();
+      if (row === 2 && !store()) {
+        note = 'COULD NOT SAVE (NO SD CARD?)';
+        draw();
+        return;
+      }
+      // EXIT WITHOUT SAVING needs nothing more: closing puts the stored
+      // tables back.
       exitTimeout = setTimeout(exit, 10);
     }
   }
 
-  // Top wheel: positive = right.
+  // Top wheel: moves between the rows like the left wheel (positive = next).
+  // Values change only on a left-wheel press.
   function onKnob2(dir: KnobDirection): void {
-    if (!dir || !ok || row > 1) return;
+    if (!dir || !ok) return;
     Pip.knob2Click(dir);
-    change(dir > 0 ? 1 : -1);
+    row = (row + (dir > 0 ? 1 : 3)) % 4;
+    draw();
   }
 
   function onTorch(): void {
