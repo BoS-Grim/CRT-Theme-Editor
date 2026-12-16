@@ -50,6 +50,16 @@ app then appears as **CRT Theme Editor** under INV > APPS.
 Changes show at once. `SAVE AND EXIT` keeps the style: the Pip-Boy loads it
 every time it starts. `EXIT WITHOUT SAVING` puts back what was saved before.
 
+## Where it applies
+
+The style shows wherever the Pip-Boy draws its moving scan line.
+
+The STAT and MAP screens are videos, and the firmware draws video without the
+moving line, so there is no line to change there. The stock line is absent
+there too. With `TRIAL 1 PURE COLOUR` saved, video on those screens is about 15%
+dimmer, because that style dims the whole picture and the line that lifts it
+back never crosses video.
+
 ## Going back to the stock line
 
 Save `ORIGINAL` in the app, or choose `Set to default` in the Pip-Boy's own
