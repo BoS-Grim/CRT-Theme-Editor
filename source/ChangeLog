@@ -13,3 +13,13 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
 - The top wheel moves between the rows like the left wheel; a left-wheel
   press changes the value. (The top wheel used to change values.)
 - The theme colour is read once when the app opens.
+
+1.2.0
+- The menu is drawn on the firmware's own content buffer (bC) and sent with
+  its own flip. The app no longer makes a 400x300 buffer of its own, which
+  shared memory with the content buffer and most of the header buffer.
+- The Pip-Boy's header and footer stay on screen and are re-sent when a style
+  changes, so they show the new colours at once.
+- A failed save or an unreadable saved choice is reported on the console
+  instead of being swallowed; a missing folder or file is checked for, not
+  caught.

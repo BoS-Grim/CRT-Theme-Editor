@@ -2,7 +2,7 @@
   "id": "crtline",
   "name": "CRT Theme Editor",
   "author": "@BoS-Grim",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Choose how the moving scan line looks: the original, or three styles that brighten along your theme colour instead of turning white, with an optional glow on black.",
   "icon": "storage/CRTLINE.png",
   "previews": [],
