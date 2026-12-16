@@ -23,7 +23,8 @@
 //  LINE OVER TOP AND BOTTOM BARS: the firmware sends its header and footer
 //  only when they change, with the scan effect off, so the line never crosses
 //  them. With this setting on, a small routine sends them again, with the
-//  effect on, while the line is near them, on every screen of the main menu.
+//  effect on, while the line is near them, on the main-menu screens that
+//  draw only in the content area (lists, the clock, the radio).
 //  It lives in memory until the Pip-Boy is switched off: open this app once
 //  after switching on to start it again. Nothing is written to the Pip-Boy's
 //  internal flash.
@@ -61,11 +62,39 @@
   // - A and B are black strips, scaled up, for the unused rows between the
   //   bars and the content (58-64 and 275-289), so the glow on black has no
   //   gap.
+  // - It only runs on pages known to draw through the content buffer alone:
+  //   INV > ATTACHMENTS, APPAREL, APPS, SERIAL; DATA > CLOCK, LISTS,
+  //   MAINTENANCE; and RADIO. Every other page is left exactly as the firmware
+  //   draws it. STAT, MAP, AID and STATS play video, and ID and FEEDS show
+  //   pictures, over part of the bars and the rows beside them (feeds start
+  //   at row 40), and re-sending the bars there spoilt the picture. A page
+  //   this firmware does not have, or one a later firmware adds, is left
+  //   alone too.
+  // - On an allowed page it still stops the moment a video stream is seen or
+  //   the firmware hides its footer (Pip.hideFooter: full-screen pictures and
+  //   the user's videos under MAINTENANCE), and stays stopped until the page
+  //   changes. Pip.removeSubmenu is a new function for every page.
+  // - The page name is looked up in an object, not with String.indexOf. On
+  //   this firmware (Espruino 2v29.402) indexOf reports a match when the END
+  //   of the string equals the START of the text looked for:
+  //   " A B ".indexOf(" C ") is 4, not -1. A list in a string therefore let
+  //   every page through.
+  // BAR_VER changes whenever this text does, so a newer app replaces a
+  // routine an older version left in memory.
+  const BAR_VER = 4;
   const BAR_RUN =
-    'if(Pip.barWant&&!Pip.barSend){(function(){var o=checkMode,t=0,b=0,' +
+    'if(Pip.barWant&&!Pip.barSend){(function(){var o=checkMode,t=0,b=0,L=0,V=1,' +
     'A=Graphics.createArrayBuffer(57,1,2,{msb:true}),' +
     'B=Graphics.createArrayBuffer(80,3,2,{msb:true});' +
+    'Pip.barVer=4;' +
     'Pip.barSend=function(){if(Pip.sleeping)return;' +
+    'var s=Pip.removeSubmenu;' +
+    'if(s!==L){L=s;V=1;try{s=MODEINFO[Pip.mode];' +
+    's=s.submenu?Object.keys(s.submenu)[sm0]:"M"+Pip.mode;' +
+    'if({ATTACHMENTS:1,APPAREL:1,APPS:1,SERIAL:1,CLOCK:1,LISTS:1,' +
+    'MAINTENANCE:1,M5:1}[s])V=0}catch(e){}}' +
+    's=Pip.streamPlaying();if((s&&s!="audio")||Pip.hideFooter)V=1;' +
+    'if(V){if(b){b=0;bF.flip()}t=0;return}' +
     'var p=(getTime()*120)%640-110;' +
     'if(p>-82&&p<216)t=2;' +
     'if(t){t--;Pip.blitImage(bH,53,7);Pip.blitImage(A,40,58,{scale:7})}' +
@@ -158,14 +187,8 @@
     chrome();
   }
 
-  function barsOn(): void {
-    P.barWant = true;
-    if (!P.barSend) setTimeout(BAR_RUN, 0);
-  }
-
-  function barsOff(): void {
-    // A start still waiting in the timer queue does nothing without this.
-    delete P.barWant;
+  // Take the routine out of memory.
+  function barsDrop(): void {
     const w = P.barWrap;
     const gl = global as CrtGlobal;
     // Take the wrapper off if it is still the outermost one; if something
@@ -173,6 +196,20 @@
     if (w && gl.checkMode === w) gl.checkMode = w.stock;
     delete P.barSend;
     delete P.barWrap;
+    delete P.barVer;
+  }
+
+  function barsOn(): void {
+    P.barWant = true;
+    // A routine left by an older version of this app is replaced.
+    if (P.barSend && P.barVer !== BAR_VER) barsDrop();
+    if (!P.barSend) setTimeout(BAR_RUN, 0);
+  }
+
+  function barsOff(): void {
+    // A start still waiting in the timer queue does nothing without this.
+    delete P.barWant;
+    barsDrop();
     // Leave no lit rows behind.
     chrome();
     g.setColor(0).fillRect(40, 58, 439, 64).fillRect(40, 275, 439, 289);

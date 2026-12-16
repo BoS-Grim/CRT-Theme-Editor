@@ -34,6 +34,8 @@ interface CrtPip {
   /** Sends the header, the footer and the strips beside them when due. */
   barSend?: () => void;
   barWrap?: CrtBarWrap;
+  /** Version of the routine in memory (absent on the one 1.3.0 left). */
+  barVer?: number;
 }
 
 /** `checkMode` as a property that can be replaced. */
