@@ -33,3 +33,18 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   saved choice is ON. Nothing is written to internal flash.
 - Five menu rows; the layout is respaced to fit the content area.
 - The saved choice file gains "b"; files from 1.2.0 read as OFF.
+
+1.3.1
+- LINE OVER TOP AND BOTTOM BARS now leaves every page that plays video
+  (STAT, MAP, ATTACHMENTS and others) exactly as the firmware draws it. Video
+  is drawn over part of the bars and the rows beside them, and re-sending the
+  bars there spoilt the picture.
+- A routine left in memory by 1.3.0 is replaced when the app is opened.
+
+1.3.2
+- LINE OVER TOP AND BOTTOM BARS also spoilt DATA > FEEDS and INV > ID, which
+  draw pictures over part of the bars. It now runs only on pages known to draw
+  through the content buffer alone (INV > ATTACHMENTS, APPAREL, APPS, SERIAL;
+  DATA > CLOCK, LISTS, MAINTENANCE; RADIO) and leaves every other page as the
+  firmware draws it, including any page it does not know.
+- It also stops while the firmware hides its footer (full-screen pictures).
