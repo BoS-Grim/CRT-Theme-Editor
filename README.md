@@ -78,6 +78,13 @@ stores its palette. Nothing else on the Pip-Boy is changed.
 
 It also keeps your choice of style and glow in `USER/CRTLINE/SET.JSON`.
 
+Since 1.2.0 the menu is drawn on the firmware's own content buffer (`bC`) and
+sent with the firmware's own `bC.flip()`, 20 times a second as the Pip-Boy's
+own menus do. The app makes no screen buffer of its own, so it shares no memory
+with the firmware's header buffer, and the Pip-Boy's header and footer stay on
+screen. They are sent again each time you change a style, so the whole screen
+shows the new colours. (Thanks to Darrian for the review that led to this.)
+
 ## Tested
 
 On a Pip-Boy 3000 Mk V with firmware 1.35: the app opens from INV > APPS,
@@ -86,6 +93,12 @@ the style, and a saved style is still in force after a restart. An unsaved
 style is undone by `EXIT WITHOUT SAVING` and by the call the Pip-Boy makes when
 you leave with the mode dial. The power button and sleep close the app through
 the same code; those two have been tested in a simulator only.
+
+Version 1.2.0, measured on the same unit: while the app is open the content is
+sent 20 times a second by the app and not at all by the firmware, the header
+and footer are sent once on opening and once for each style change.
+`settings.json` is untouched unless you choose `SAVE AND EXIT`, which writes
+the style and returns to the apps list with no error.
 
 ## Source
 
