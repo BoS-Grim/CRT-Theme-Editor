@@ -19,6 +19,14 @@
 //  The menu is drawn on bC, the firmware's own 400 x 210 content buffer, and
 //  sent with the firmware's own bC.flip(), so the app makes no screen buffer
 //  of its own and the header and footer stay as the Pip-Boy drew them.
+//
+//  LINE OVER TOP AND BOTTOM BARS: the firmware sends its header and footer
+//  only when they change, with the scan effect off, so the line never crosses
+//  them. With this setting on, a small routine sends them again, with the
+//  effect on, while the line is near them, on every screen of the main menu.
+//  It lives in memory until the Pip-Boy is switched off: open this app once
+//  after switching on to start it again. Nothing is written to the Pip-Boy's
+//  internal flash.
 
 (function (): void {
   if (Pip.removeSubmenu) Pip.removeSubmenu();
@@ -40,8 +48,38 @@
   const KEEP = [100, 85, 100, 100];
   const LIFT = [0, 0, 100, 50];
 
+  // The routine behind LINE OVER TOP AND BOTTOM BARS. It has to outlive this
+  // app, so it is started from a string: a string timer runs in the global
+  // scope and keeps nothing of this app in memory.
+  // - It wraps checkMode, which the main menu calls every 50 ms and which
+  //   stops when an app opens, so apps are never drawn over.
+  // - The line's row comes from the clock, as in the firmware: one sweep every
+  //   5.33 s, 110 rows above the screen to 530 below its top. Each bar is sent
+  //   from a little before the line reaches it until about 0.7 s after it
+  //   should have left (measured on firmware 1.35: stopping sooner left the
+  //   lower rows of the header lit until the next sweep).
+  // - A and B are black strips, scaled up, for the unused rows between the
+  //   bars and the content (58-64 and 275-289), so the glow on black has no
+  //   gap.
+  const BAR_RUN =
+    'if(Pip.barWant&&!Pip.barSend){(function(){var o=checkMode,t=0,b=0,' +
+    'A=Graphics.createArrayBuffer(57,1,2,{msb:true}),' +
+    'B=Graphics.createArrayBuffer(80,3,2,{msb:true});' +
+    'Pip.barSend=function(){if(Pip.sleeping)return;' +
+    'var p=(getTime()*120)%640-110;' +
+    'if(p>-82&&p<216)t=2;' +
+    'if(t){t--;Pip.blitImage(bH,53,7);Pip.blitImage(A,40,58,{scale:7})}' +
+    'if(p>189&&p<467)b=2;' +
+    'if(b){b--;Pip.blitImage(B,40,275,{scale:5});Pip.blitImage(bF,52,290)}};' +
+    'Pip.barWrap=function(){o();if(Pip.barSend)Pip.barSend()};' +
+    'Pip.barWrap.stock=o;checkMode=Pip.barWrap})()}';
+  const P = Pip as CrtPip;
+
   let style = 3,
     glow = 1,
+    // LINE OVER TOP AND BOTTOM BARS: the choice on screen, and the one saved.
+    bars = 0,
+    savedBars = 0,
     row = 0,
     // False once the app has closed.
     open = true,
@@ -120,6 +158,27 @@
     chrome();
   }
 
+  function barsOn(): void {
+    P.barWant = true;
+    if (!P.barSend) setTimeout(BAR_RUN, 0);
+  }
+
+  function barsOff(): void {
+    // A start still waiting in the timer queue does nothing without this.
+    delete P.barWant;
+    const w = P.barWrap;
+    const gl = global as CrtGlobal;
+    // Take the wrapper off if it is still the outermost one; if something
+    // else has wrapped it since, it stays in place and does nothing.
+    if (w && gl.checkMode === w) gl.checkMode = w.stock;
+    delete P.barSend;
+    delete P.barWrap;
+    // Leave no lit rows behind.
+    chrome();
+    g.setColor(0).fillRect(40, 58, 439, 64).fillRect(40, 275, 439, 289);
+    g.reset();
+  }
+
   // Put back what the Pip-Boy would load at start-up.
   function revert(): void {
     if (!ok) return;
@@ -146,7 +205,8 @@
       saveSettings();
       const fs = require('fs');
       if (!fs.statSync(DIR)) fs.mkdir(DIR);
-      fs.writeFileSync(FILE, JSON.stringify({ s: style, g: glow }));
+      fs.writeFileSync(FILE, JSON.stringify({ s: style, g: glow, b: bars }));
+      savedBars = bars;
       kept = true;
       return true;
     } catch (er) {
@@ -164,6 +224,7 @@
       const o = JSON.parse(fs.readFileSync(FILE)) as CrtChoice;
       if (o.s >= 0 && o.s < 4) style = o.s;
       if (o.g >= 0 && o.g < 3) glow = o.g;
+      bars = savedBars = o.b ? 1 : 0;
     } catch (er) {
       print('CRT Theme Editor: saved choice not read: ' + String(er));
     }
@@ -171,8 +232,8 @@
 
   function line(i: number, y: number, t: string): void {
     if (i === row) {
-      G.setColor(1).fillRect(24, y - 11, 376, y + 11);
-      G.setColor(3).drawRect(24, y - 11, 376, y + 11);
+      G.setColor(1).fillRect(24, y - 10, 376, y + 10);
+      G.setColor(3).drawRect(24, y - 10, 376, y + 10);
     }
     G.setColor(3).drawString(t, 200, y);
   }
@@ -189,18 +250,19 @@
       G.setColor(2).drawString('PRESS LEFT WHEEL TO EXIT', 200, 160);
       return;
     }
-    line(0, 44, 'STYLE: ' + STYLES[style]);
-    line(1, 68, 'GLOW ON BLACK: ' + (style ? GLOWS[glow] : '-'));
-    line(2, 92, 'SAVE AND EXIT');
-    line(3, 116, 'EXIT WITHOUT SAVING');
+    line(0, 42, 'STYLE: ' + STYLES[style]);
+    line(1, 63, 'GLOW ON BLACK: ' + (style ? GLOWS[glow] : '-'));
+    line(2, 84, 'LINE OVER TOP AND BOTTOM BARS: ' + (bars ? 'ON' : 'OFF'));
+    line(3, 105, 'SAVE AND EXIT');
+    line(4, 126, 'EXIT WITHOUT SAVING');
     G.setColor(2).setFontMonofonto16();
-    G.drawString(note || 'WHEELS: MOVE   PRESS LEFT WHEEL: SELECT', 200, 138);
+    G.drawString(note || 'WHEELS: MOVE   PRESS LEFT WHEEL: SELECT', 200, 144);
     // Four blocks, black to bright, for watching the line cross each shade
     for (let i = 0; i < 4; i++) {
-      G.setColor(i).fillRect(32 + i * 85, 150, 112 + i * 85, 187);
-      G.setColor(2).drawRect(32 + i * 85, 150, 112 + i * 85, 187);
+      G.setColor(i).fillRect(32 + i * 85, 155, 112 + i * 85, 189);
+      G.setColor(2).drawRect(32 + i * 85, 155, 112 + i * 85, 189);
     }
-    G.setColor(2).drawString('WATCH THE LINE CROSS THE BLOCKS', 200, 199);
+    G.setColor(2).drawString('WATCH THE LINE CROSS THE BLOCKS', 200, 200);
   }
 
   function unhook(): void {
@@ -213,7 +275,14 @@
     Pip.removeListener('torch', onTorch);
     // An unsaved preview does not outlive the app, whichever way it closes:
     // an exit row, the mode dial, the power button or sleep.
-    if (open && !kept) revert();
+    if (open && !kept) {
+      revert();
+      if (ok && bars !== savedBars) {
+        bars = savedBars;
+        if (bars) barsOn();
+        else barsOff();
+      }
+    }
     open = false;
     g.clear();
   }
@@ -230,6 +299,14 @@
 
   // Step the value on the current row to its next choice.
   function change(): void {
+    if (row === 2) {
+      bars = bars ? 0 : 1;
+      if (bars) barsOn();
+      else barsOff();
+      note = '';
+      draw();
+      return;
+    }
     if (row === 0) style = (style + 1) % 4;
     else if (row === 1 && style) glow = (glow + 1) % 3;
     else return;
@@ -249,11 +326,11 @@
     }
     if (dir) {
       Pip.knob1Click(dir);
-      row = (row - dir + 4) % 4;
+      row = (row - dir + 5) % 5;
       draw();
-    } else if (row < 2) change();
+    } else if (row < 3) change();
     else if (!exitTimeout) {
-      if (row === 2 && !store()) {
+      if (row === 3 && !store()) {
         note = 'COULD NOT SAVE (NO SD CARD?)';
         draw();
         return;
@@ -269,7 +346,7 @@
   function onKnob2(dir: KnobDirection): void {
     if (!dir || !ok) return;
     Pip.knob2Click(dir);
-    row = (row + (dir > 0 ? 1 : 3)) % 4;
+    row = (row + (dir > 0 ? 1 : 4)) % 5;
     draw();
   }
 
@@ -281,6 +358,9 @@
   Pip.remove = unhook;
   load();
   apply();
+  // After the Pip-Boy has been switched off and on the routine is gone:
+  // start it again if the saved choice is ON.
+  if (ok && bars) barsOn();
   draw();
   Pip.on('knob1', onKnob1);
   Pip.on('knob2', onKnob2);
@@ -290,6 +370,11 @@
   // the firmware's 20 sends a second stop when its submenu is removed.
   flipInterval = setInterval(() => {
     if (Pip.sleeping || (global.BTN_POWER && BTN_POWER.read())) unhook();
-    else if (open) G.flip();
+    else if (open) {
+      G.flip();
+      // The main menu is not running while the app is open, so send the
+      // bars from here to show the setting at work.
+      if (bars && P.barSend) P.barSend();
+    }
   }, 50);
 })();
