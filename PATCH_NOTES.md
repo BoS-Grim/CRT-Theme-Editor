@@ -3,6 +3,17 @@
 Newest first. To update, copy the two files in [`sdcard/`](sdcard) over the
 old ones on the Pip-Boy's SD card. Your saved style is kept.
 
+## 1.3.0 (16 December 2026)
+
+- New setting, `LINE OVER TOP AND BOTTOM BARS`. On a stock Pip-Boy the moving
+  line stops at the top bar and the bottom bar. With this on, it crosses both,
+  and the black rows next to them, on every screen of the main menu.
+- It lives in memory: after the Pip-Boy has been switched off and on, open the
+  app once to start it again. Nothing is written to the internal flash.
+- It stops while an app is open, so it never draws over one.
+- The menu has five rows now and is spaced to fit.
+- Saved choices from 1.2.0 are read as before, with the new setting off.
+
 ## 1.2.0 (16 December 2026)
 
 - The Pip-Boy's own header and footer (the tab bar, the date and the battery)

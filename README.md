@@ -23,6 +23,11 @@ own colour instead.
 `GLOW ON BLACK` adds a faint glow of the theme colour to the black background
 inside the line (off, low or high).
 
+`LINE OVER TOP AND BOTTOM BARS` (new in 1.3.0) carries the line across the
+Pip-Boy's top bar (the tabs) and bottom bar (the date and battery) as well.
+On a stock Pip-Boy the line stops at both. See
+[below](#line-over-the-top-and-bottom-bars) for how long it stays on.
+
 ## Install
 
 Copy the two files in [`sdcard/`](sdcard) to the same places on the Pip-Boy's
@@ -62,6 +67,28 @@ there too. With `PURE COLOUR` saved, video on those screens is about 15%
 dimmer, because that style dims the whole picture and the line that lifts it
 back never crosses video.
 
+## Line over the top and bottom bars
+
+The firmware sends its top and bottom bars to the screen only when they
+change, and with the scan effect switched off, so the moving line never
+crosses them. With this setting `ON`, a small routine sends both bars again
+with the effect on while the line is near them, plus the black rows between
+the bars and the middle of the screen, so the line and its glow run the full
+height.
+
+- It works on every screen of the main menu, not only in this app.
+- It stops while any app is open, so it never draws over an app.
+- **It lives in memory, so it is gone when the Pip-Boy is switched off.** Open
+  CRT Theme Editor once after switching on and it starts again (no need to
+  save again). The saved colours do not need this; the Pip-Boy loads those by
+  itself.
+- Nothing is written to the Pip-Boy's internal flash. Running code at every
+  start would need that, and this app does not do it.
+- Cost, measured on a Mk V: about 4.5 ms of each 50 ms menu update on average,
+  and about 70 blocks of memory while it is on.
+- To turn it off, set it to `OFF` and choose `SAVE AND EXIT`, or switch the
+  Pip-Boy off and do not open the app.
+
 ## Going back to the stock line
 
 Save `ORIGINAL` in the app, or choose `Set to default` in the Pip-Boy's own
@@ -100,10 +127,20 @@ and footer are sent once on opening and once for each style change.
 `settings.json` is untouched unless you choose `SAVE AND EXIT`, which writes
 the style and returns to the apps list with no error.
 
+Version 1.3.0, on the same unit, with `LINE OVER TOP AND BOTTOM BARS` on: in
+one sweep of the line (5.3 s) the top bar is sent about 50 times and the
+bottom bar about 48, in the app and on the main menu alike, and nothing is
+sent once the main menu is taken down for an app. The menu keeps its 20
+updates a second. Turning it off puts the firmware's own function back, and
+memory at the apps list is the same after opening and closing the app three
+times. How it looks was checked by eye on the real screen: the line crosses
+both bars and the black rows beside them, and nothing stays lit afterwards.
+It has not been tested through sleep, or on firmware other than 1.35.
+
 ## Patch notes
 
-Current version: **1.2.0**. The Pip-Boy's header and footer now stay on screen
-while the app is open. Every version's changes are in
+Current version: **1.3.0**. New setting: the moving line can cross the
+Pip-Boy's top and bottom bars too. Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).
 
 ## Source
