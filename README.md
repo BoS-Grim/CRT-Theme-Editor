@@ -76,10 +76,13 @@ with the effect on while the line is near them, plus the black rows between
 the bars and the middle of the screen, so the line and its glow run the full
 height.
 
-- It works on the main menu's screens, not only in this app.
-- **Screens that play video are left exactly as the Pip-Boy draws them**
-  (STAT, MAP, INV > ATTACHMENTS and others). Video is drawn over part of the
-  bars, so the line stops at the bars there, as on a stock Pip-Boy.
+- It works on these main-menu screens, not only in this app: INV >
+  ATTACHMENTS, APPAREL, APPS and SERIAL; DATA > CLOCK, LISTS and MAINTENANCE;
+  and RADIO.
+- **Every other screen is left exactly as the Pip-Boy draws it:** STAT, MAP,
+  INV > AID and ID, DATA > STATS and FEEDS. Those play video or show pictures
+  that are drawn over part of the bars, so the line stops at the bars there,
+  as on a stock Pip-Boy. A screen the app does not know is left alone too.
 - It stops while any app is open, so it never draws over an app.
 - **It lives in memory, so it is gone when the Pip-Boy is switched off.** Open
   CRT Theme Editor once after switching on and it starts again (no need to
@@ -140,14 +143,16 @@ times. How it looks was checked by eye on the real screen: the line crosses
 both bars and the black rows beside them, and nothing stays lit afterwards.
 It has not been tested through sleep, or on firmware other than 1.35.
 
-Version 1.3.1: on STAT and MAP nothing extra is sent during a whole sweep of
-the line, and on a screen without video the counts are as above. Opening
-1.3.1 replaced the routine 1.3.0 had left in memory.
+Version 1.3.2: during a whole sweep of the line nothing extra is sent on
+STAT, MAP, INV > AID, INV > ID, DATA > STATS or DATA > FEEDS, and on INV > APPS
+and DATA > CLOCK the counts are as above. Opening 1.3.2 replaced the routine
+an older version had left in memory.
 
 ## Patch notes
 
-Current version: **1.3.1**. The moving line can cross the Pip-Boy's top and
-bottom bars too (a setting), except on screens that play video. Every version's changes are in
+Current version: **1.3.2**. The moving line can cross the Pip-Boy's top and
+bottom bars too (a setting), on the screens where the bars are not drawn over
+by video or pictures. Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).
 
 ## Source
