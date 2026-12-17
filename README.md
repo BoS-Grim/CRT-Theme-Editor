@@ -148,9 +148,14 @@ STAT, MAP, INV > AID, INV > ID, DATA > STATS or DATA > FEEDS, and on INV > APPS
 and DATA > CLOCK the counts are as above. Opening 1.3.2 replaced the routine
 an older version had left in memory.
 
+Version 1.3.3: with the setting on, free memory after leaving INV > APPS is
+4760 blocks (4070 with 1.3.2), the routine itself is 58 blocks, and in six
+seconds the bars are sent 52 to 64 times on INV > APPS and APPAREL and not at
+all on INV > AID.
+
 ## Patch notes
 
-Current version: **1.3.2**. The moving line can cross the Pip-Boy's top and
+Current version: **1.3.3**. The moving line can cross the Pip-Boy's top and
 bottom bars too (a setting), on the screens where the bars are not drawn over
 by video or pictures. Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).

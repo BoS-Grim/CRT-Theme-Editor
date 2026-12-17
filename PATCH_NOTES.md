@@ -3,6 +3,16 @@
 Newest first. To update, copy the two files in [`sdcard/`](sdcard) over the
 old ones on the Pip-Boy's SD card. Your saved style is kept.
 
+## 1.3.3 (16 December 2026)
+
+- Fix: with `LINE OVER TOP AND BOTTOM BARS` on, apps opened from INV > APPS
+  had less memory than they should. The routine remembered the last screen it
+  had seen, and for the apps list that kept the whole list in memory while
+  the app ran: about 420 blocks with 26 apps installed (7% of the Pip-Boy's
+  memory), and about 700 for an app that starts itself from a timer. A large
+  game could run out. The routine now keeps nothing of the screen.
+- Opening 1.3.3 replaces the routine an older version left in memory.
+
 ## 1.3.2 (16 December 2026)
 
 - Fix: with `LINE OVER TOP AND BOTTOM BARS` on, screens that play video or
