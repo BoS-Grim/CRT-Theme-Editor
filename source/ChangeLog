@@ -48,3 +48,12 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   DATA > CLOCK, LISTS, MAINTENANCE; RADIO) and leaves every other page as the
   firmware draws it, including any page it does not know.
 - It also stops while the firmware hides its footer (full-screen pictures).
+
+1.3.3
+- LINE OVER TOP AND BOTTOM BARS no longer takes memory away from apps. The
+  routine remembered the last page it had seen by keeping that page's
+  function, and for INV > APPS that function holds the whole apps list. It
+  stayed in memory while an app opened from the list was running: about 420
+  blocks with 26 apps installed, enough to make a large game run out of
+  memory. The routine now leaves a mark on the page instead and keeps nothing.
+- A routine left in memory by 1.3.2 is replaced when the app is opened.
