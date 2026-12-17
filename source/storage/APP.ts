@@ -74,6 +74,14 @@
   //   the firmware hides its footer (Pip.hideFooter: full-screen pictures and
   //   the user's videos under MAINTENANCE), and stays stopped until the page
   //   changes. Pip.removeSubmenu is a new function for every page.
+  // - A new page is told by a number (bV) the routine leaves on that function,
+  //   never by keeping the function itself. Up to 1.3.2 it kept the last one
+  //   it saw in a variable. checkMode stops while an app runs, so the APPS
+  //   list's function, and through it the whole list (about 420 blocks with
+  //   26 apps), stayed in memory for as long as any app opened from the
+  //   list was running. N is the number given to the current page, so a
+  //   function the firmware uses again later still counts as a new page; L
+  //   only says whether the current page has no function.
   // - The page name is looked up in an object, not with String.indexOf. On
   //   this firmware (Espruino 2v29.402) indexOf reports a match when the END
   //   of the string equals the START of the text looked for:
@@ -81,15 +89,15 @@
   //   every page through.
   // BAR_VER changes whenever this text does, so a newer app replaces a
   // routine an older version left in memory.
-  const BAR_VER = 4;
+  const BAR_VER = 5;
   const BAR_RUN =
-    'if(Pip.barWant&&!Pip.barSend){(function(){var o=checkMode,t=0,b=0,L=0,V=1,' +
+    'if(Pip.barWant&&!Pip.barSend){(function(){var o=checkMode,t=0,b=0,L=0,N=0,V=1,' +
     'A=Graphics.createArrayBuffer(57,1,2,{msb:true}),' +
     'B=Graphics.createArrayBuffer(80,3,2,{msb:true});' +
-    'Pip.barVer=4;' +
+    'Pip.barVer=5;' +
     'Pip.barSend=function(){if(Pip.sleeping)return;' +
     'var s=Pip.removeSubmenu;' +
-    'if(s!==L){L=s;V=1;try{s=MODEINFO[Pip.mode];' +
+    'if(s?s.bV!==N:!L){L=!s;N++;if(s)s.bV=N;V=1;try{s=MODEINFO[Pip.mode];' +
     's=s.submenu?Object.keys(s.submenu)[sm0]:"M"+Pip.mode;' +
     'if({ATTACHMENTS:1,APPAREL:1,APPS:1,SERIAL:1,CLOCK:1,LISTS:1,' +
     'MAINTENANCE:1,M5:1}[s])V=0}catch(e){}}' +
