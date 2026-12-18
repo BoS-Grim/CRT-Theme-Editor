@@ -107,8 +107,8 @@ height.
 
 ## CRT hum
 
-New in 1.4.0, with the optional files installed. Four more rows appear in the
-app:
+New in 1.4.0, with the optional files installed. Five more rows appear in the
+app (`RADIO BUTTON` since 1.5.0):
 
 ![The CRT hum rows in CRT Theme Editor](screenshot-hum.png)
 
@@ -118,6 +118,7 @@ app:
 | `HUM VOLUME`      | 1 to 5, each step 6 dB (the Pip-Boy has one volume for all sound) |
 | `HUM PITCH`       | `ORIGINAL`, `LOWER` or `HIGHER`                                   |
 | `SOUNDS OVER HUM` | `CLICKS` or `ALL SOUNDS`                                          |
+| `RADIO BUTTON`    | `RADIO` or `LIGHT ONLY`                                           |
 
 - When the hum starts it plays the recording's opening (a start-up and a
   click) once, then loops the steady hum. A change in the app is heard at
@@ -136,6 +137,17 @@ app:
   rate and most of its effects.
 - Silent for a video with sound, while the FM radio or the radio's clips
   play, on the RADIO page and in sleep.
+- `RADIO BUTTON: LIGHT ONLY` (1.5.0): while the hum is on, the radio button
+  (play held with a press of the left wheel) only lights the tuning light.
+  The FM radio stays off and silent, its on and off clicks are skipped, and
+  the hum keeps playing. The tune buttons do nothing while the light is on
+  alone. Press the radio button again to turn the light off. On the RADIO
+  page the radio works as normal, and an alarm set to the radio still plays
+  it. `RADIO` (the default) leaves the button as it was: the radio plays and
+  the hum waits for it.
+- If the hum's timer ever stops (it happened once during testing, cause not
+  found), the hum starts it again at the next sound or when the app opens
+  (since 1.5.0).
 - **It lives in memory, like the line over the bars.** Open CRT Theme Editor
   once after switching the Pip-Boy on and it starts again.
 - Memory: about 800 blocks while it is on, about half of that a sound buffer
@@ -228,10 +240,19 @@ clicks in a row then played over the hum without stopping it. That the
 routine tidies memory itself when its buffer is missing at the start was
 tested in the simulator (237 checks), not yet on the device.
 
+Version 1.5.0, on the same unit: with `RADIO BUTTON: LIGHT ONLY` saved, the
+radio button left the radio flag on and the chip off while the hum kept
+playing. Turning the radio on from code without the button (as the alarm
+does) started the real radio, the hum stopped for it and came back 2.5 to 4 s
+after it was turned off. Opening a newer version of the app while the light
+was on alone left the hum quiet until 1.5.0's last fix, which the simulator
+covers (266 checks) along with the tune buttons and the restart of a stopped
+timer; those three were not yet tried on the device.
+
 ## Patch notes
 
-Current version: **1.4.1**. A fix for the CRT hum: if memory was broken up when
-it started, every sound stopped the hum instead of playing over it.
+Current version: **1.5.0**. `RADIO BUTTON: LIGHT ONLY`: the radio button only
+lights the tuning light, so the hum keeps playing.
 Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).
 

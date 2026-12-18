@@ -3,6 +3,19 @@
 Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
 ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
 
+## 1.5.0 (18 December 2026)
+
+- New: `RADIO BUTTON` (with the hum files). `LIGHT ONLY` makes the radio
+  button (play held with a press of the left wheel) light only the tuning
+  light while the hum is on: the FM radio stays silent, its clicks are
+  skipped, the tune buttons do nothing and the hum keeps playing. Press it
+  again to turn the light off. The RADIO page and an alarm set to the radio
+  still use the real radio. `RADIO` is the default and changes nothing.
+- The hum starts its timer again if it ever stops (seen once in testing),
+  at the next sound or when the app opens.
+- Copy `USER/crtline.js`, `USER/CRTLINE/HUM.js` and `APPINFO/crtline.info`
+  over the old ones, then open the app once.
+
 ## 1.4.1 (18 December 2026)
 
 - Fix: with `CRT HUM` on, clicks and other sounds could stop the hum instead
