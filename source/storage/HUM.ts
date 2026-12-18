@@ -438,7 +438,12 @@
       if (!b) R.radioOn = true;
       return;
     }
-    lo = false;
+    // Powering off (the chip off, the flag kept for waking) with the light
+    // on alone: the light stays the hum's, so after waking (the firmware
+    // lights it again from the flag) the hum plays on. Up to the first
+    // 1.5.0 build this ended the light only, and the hum stayed quiet after
+    // waking until the button was pressed off and on.
+    if (!(!a && b && lo)) lo = false;
     if (EN && RD) EN.call(RD, a, b);
   };
   // The tune buttons seek a station while the radio is on: with the light
@@ -561,7 +566,7 @@
       lo = false;
     }
   }
-  Q.humVer = 22;
+  Q.humVer = 23;
   Q.humAlive = alive;
   Q.humTick = tick;
   // A new choice: the loop again at once with the new file (stopped first,
