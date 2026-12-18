@@ -79,6 +79,8 @@
 //   RADIO BUTTON: LIGHT ONLY needs them. With memory short (under 1,200
 //   blocks free) the buffer is given back. v26: a click is mixed only when
 //   it fits in what is queued and the last one has ended (see mix).
+// - 1.6.1 (v27): memory is never tidied (E.defrag) when the routine starts;
+//   on the device that could freeze the Pip-Boy (see the end of this file).
 (function (): void {
   const Q = Pip as CrtPip;
   const R = Pip as CrtAudio;
@@ -715,7 +717,7 @@
     const c0 = Q.humCfg;
     if ((c0 && c0.r) || lo) radioWrap();
   }
-  Q.humVer = 26;
+  Q.humVer = 27;
   Q.humAlive = alive;
   Q.humTick = tick;
   // A new choice: the loop again at once with the new file (stopped first,
@@ -767,20 +769,14 @@
     delete Q.humVer;
     delete Q.humAlive;
   };
-  // The buffer is taken now, inside the app. In 1.4.0, when memory was too
-  // broken up for one 4620-byte piece here, nothing could be mixed over the
-  // hum (every click and every game sound stopped it) until the Pip-Boy was
-  // switched off. Memory is now tidied once (E.defrag: about 3 s, done only
-  // when needed, and it never moves a block already in one piece) and the
-  // buffer tried again.
+  // The buffer is taken now, inside the app. If memory is too broken up for
+  // one 4620-byte piece, tick() tries again every 5 s (see hm and hw).
+  // 1.4.1 to 1.6.0 also tidied memory here (E.defrag) when the piece was
+  // missing. On the device that can move the text of this very file while it
+  // is still being run: the next statement fails, and the firmware's crash
+  // handler stops every timer and watch, freezing the Pip-Boy until it is
+  // switched off (seen on the device in the 1.6.1 tests). So it is never
+  // called.
   hold();
-  if (!hb && E.defrag) {
-    try {
-      E.defrag();
-    } catch (er) {
-      // (without it, tick() keeps trying)
-    }
-    hold();
-  }
   Q.humI = setInterval(tick, 100);
 })();
