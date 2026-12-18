@@ -3,6 +3,16 @@
 Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
 ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
 
+## 1.6.1 (18 December 2026)
+
+- Fixed a freeze when the hum starts (switching `CRT HUM` on, or opening the
+  app after switching the Pip-Boy on) while memory is broken up. 1.4.1 to
+  1.6.0 then tidied memory (`E.defrag()`), which could move the code that was
+  running and freeze the Pip-Boy (only the top bar left, the wheels dead)
+  until it was switched off. Memory is no longer tidied; the hum's sound
+  buffer is tried again every 5 seconds instead. Copy `USER/CRTLINE/HUM.js`,
+  `USER/crtline.js` and `APPINFO/crtline.info`.
+
 ## 1.6.0 (18 December 2026)
 
 - `LINE COLOUR`: give the scan line a colour of its own. `CUSTOM` shows

@@ -326,7 +326,8 @@ piece. Tidying memory with `E.defrag()` took 3.1 s at INV > APPS and left a
 every click after that. Opening 1.4.1 replaced the 1.4.0 routine, and two
 clicks in a row then played over the hum without stopping it. That the
 routine tidies memory itself when its buffer is missing at the start was
-tested in the simulator (237 checks), not yet on the device.
+tested in the simulator (237 checks), not yet on the device. (1.6.1 took that
+tidy-up out again: see below.)
 
 Version 1.5.0, on the same unit: with `RADIO BUTTON: LIGHT ONLY` saved, the
 radio button left the radio flag on and the chip off while the hum kept
@@ -367,9 +368,22 @@ through sleep; `FREE MEMORY AND EXIT` (the line over the bars and the hum
 gone, a big game started, both back when the app was opened again); and with
 the light on alone, `CRT HUM` off and on and `SAVE AND EXIT`.
 
+Version 1.6.1: the same unit froze once right after `CRT HUM` was switched
+back on (only the top bar left on screen, the wheels dead until it was
+switched off). Running Espruino's memory tidy-up (`E.defrag()`, which 1.4.1 to
+1.6.0 ran when the hum started and its sound buffer did not fit) from a timer
+on the same unit froze it the same way: the tidy-up moved the code being run,
+the next statement failed, and the firmware's crash handler stopped every
+timer and watch. 1.6.1 never tidies memory; without the buffer the hum still
+plays, sounds play on their own, and the buffer is tried again every 5
+seconds. Tested in the simulator (347 checks); on the same unit, 1.6.1
+opened, started the hum (version 27) and left the saved settings as they
+were.
+
 ## Patch notes
 
-Current version: **1.6.0**: `LINE COLOUR`, `FREE MEMORY AND EXIT`, and safety
+Current version: **1.6.1**: fixes a freeze that could happen when the hum
+started. 1.6.0 added `LINE COLOUR`, `FREE MEMORY AND EXIT`, and safety
 catches so the app can never break the Pip-Boy's own menu, sound or radio.
 Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).
