@@ -108,3 +108,12 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   not found): checked at every sound, radio start and app open.
 - A routine started while the light is on alone carries on with the light
   only. Opening 1.5.0 replaces the 1.4.1 routine.
+
+1.5.1
+- Fix: RADIO BUTTON: LIGHT ONLY did not survive powering the Pip-Boy off
+  and on. Powering off turns the radio off but keeps its flag for waking;
+  the hum took that as the light being turned off, so after waking (the
+  tuning light lit again from the flag) it stayed quiet until the button
+  was pressed off and on. The light only now carries on through it.
+- Opening 1.5.1 replaces the 1.5.0 routine; started with the flag set and
+  the chip off, it carries on with the light only.
