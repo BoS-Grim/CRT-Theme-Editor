@@ -3,6 +3,14 @@
 Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
 ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
 
+## 1.5.1 (18 December 2026)
+
+- Fix: with `RADIO BUTTON: LIGHT ONLY`, powering the Pip-Boy off and on with
+  the light on left the light on but the hum quiet until the button was
+  pressed off and on. The hum now plays on after waking.
+- Copy `USER/crtline.js`, `USER/CRTLINE/HUM.js` and `APPINFO/crtline.info`
+  over the old ones, then open the app once.
+
 ## 1.5.0 (18 December 2026)
 
 - New: `RADIO BUTTON` (with the hum files). `LIGHT ONLY` makes the radio
