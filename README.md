@@ -197,6 +197,22 @@ with the firmware's header buffer, and the Pip-Boy's header and footer stay on
 screen. They are sent again each time you change a style, so the whole screen
 shows the new colours. (Thanks to Darrian for the review that led to this.)
 
+## Memory and other apps
+
+The line over the bars and the hum stay in memory after you exit the app
+(about 70 and 800 blocks), so that they work on every screen. Other apps that
+keep running in the background do the same, for example the light effects of
+HAMCo LED (about 1,300 blocks). They all share the memory that games need:
+with the hum and HAMCo LED both loaded, about 1,600 blocks were left at the
+apps list, too little for the bigger games, and in that test the Pip-Boy's
+own menu stopped working (the top and bottom bars went missing and turning
+the dial did nothing).
+
+If a game will not start or the menus act up, switch the Pip-Boy fully off
+(the power-off animation plays) and on again, then open CRT Theme Editor once
+to bring the line and the hum back. Setting `CRT HUM` to `OFF` frees most of
+this app's share for a big game.
+
 ## Tested
 
 On a Pip-Boy 3000 Mk V with firmware 2.04 (Espruino 2v29.402): the app opens
