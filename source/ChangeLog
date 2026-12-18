@@ -93,3 +93,18 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   buffer is taken then; without that, the routine tries again every 5 s
   while at least 1,500 blocks are free.
 - Opening 1.4.1 replaces the hum routine 1.4.0 left in memory.
+
+1.5.0
+- New: RADIO BUTTON (one of the hum rows). LIGHT ONLY: while the hum is on,
+  the radio button (play held with a press of the left wheel) only lights
+  the tuning light, off the RADIO page. The FM chip stays off, the radio's
+  on and off clicks and the tune buttons' sound and seek are skipped, and
+  the hum keeps playing; the radio counts as on (Pip.radioOn, rd.isOn) so
+  one more press turns the light off. The RADIO page and anything that
+  turns the radio on without the button (an alarm set to the radio) still
+  use the real radio. RADIO (the default) changes nothing.
+- The hum routine starts its tick again if its interval has gone from the
+  timers (seen once on the device in radio tests, no error logged, cause
+  not found): checked at every sound, radio start and app open.
+- A routine started while the light is on alone carries on with the light
+  only. Opening 1.5.0 replaces the 1.4.1 routine.
