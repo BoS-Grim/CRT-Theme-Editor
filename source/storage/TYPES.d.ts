@@ -25,6 +25,9 @@ interface CrtChoice {
   p?: number;
   v?: number;
   a?: number;
+  /** RADIO BUTTON (1.5.0): 1 light only, the radio's button only lights
+   * the tuning light while the hum is on. */
+  r?: number;
 }
 
 /** What CRT HUM plays: f the loop, o the opening played once on a fresh
@@ -36,6 +39,9 @@ interface CrtHumCfg {
   /** SOUNDS OVER HUM: 0 clicks, 1 all; k the ALL pieces file, n its
    * number of pieces, H how many samples apart they play. */
   a: number;
+  /** RADIO BUTTON: 1 when turning the FM radio on only lights the tuning
+   * light (off the RADIO page), and its on and off clicks are not played. */
+  r: number;
   k: string;
   n: number;
   H: number;
@@ -82,11 +88,40 @@ interface CrtPip {
   humNew?: () => void;
   /** CRT HUM: take the routine out of memory. */
   humOff?: () => void;
+  /** CRT HUM: start the routine's tick again if it has stopped. */
+  humAlive?: () => void;
 }
 
-/** `checkMode` as a property that can be replaced. */
+/** The firmware's FM radio object: enable(on, keepFlag) turns the chip and
+ * the tuning light on or off and, unless keepFlag, sets Pip.radioOn. */
+interface CrtRadio {
+  enable(on: boolean, keepFlag?: boolean): void;
+  /** Reads the chip and sets Pip.radioOn to match. */
+  isOn(): boolean;
+  /** Reads a chip register (2: bit 0 set while the chip is on). */
+  readReg(reg: number): number;
+  /** Seeks the next station up (1) or down (0): the tune buttons. */
+  seek(up: number): void;
+}
+
+/** `checkMode` as a property that can be replaced; the radio and its light. */
 interface CrtGlobal {
   checkMode: () => void;
+  rd?: CrtRadio;
+  LED_TUNING?: Pin;
+  BTN_PLAY?: Pin;
+  /** Espruino's hidden root: its timers, each with its callback. */
+  '\xff'?: CrtHidden;
+}
+
+/** One of Espruino's timers, as kept in its hidden root. */
+interface CrtTimer {
+  cb?: () => void;
+}
+
+/** Espruino's hidden root (global['\xff']). */
+interface CrtHidden {
+  timers?: Record<string, CrtTimer>;
 }
 
 /** A string timer: the code runs in the global scope. */

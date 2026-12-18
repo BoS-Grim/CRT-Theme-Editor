@@ -79,6 +79,12 @@
   const O = R.audioStop;
   const S = R.streamPlaying;
   const W = R.videoStart;
+  // The FM radio (RADIO BUTTON): the firmware's radio object and its enable.
+  const GL = global as CrtGlobal;
+  const RD = GL.rd;
+  const EN = RD ? RD.enable : undefined;
+  const IO = RD ? RD.isOn : undefined;
+  const SK = RD ? RD.seek : undefined;
   // m: the hum is the file streaming. h: when another sound was last seen.
   // q: that sound was a click. o: the opening is due. z: the timeout that
   // switches from the opening to the loop. g counts the hum's starts, so a
@@ -105,9 +111,18 @@
     fj = 0,
     fe = false,
     hb: Uint8Array | undefined = undefined,
-    hw = 0;
+    hw = 0,
+    // lo: the radio is "on" with the tuning light only (RADIO BUTTON).
+    lo = false,
+    // tb: when the tick last ran (see alive).
+    tb = 0;
   const quiet = function (): boolean {
-    return !!(Pip.sleeping || R.radioOn || R.radioKPSS || Pip.mode === 5);
+    return !!(
+      Pip.sleeping ||
+      (R.radioOn && !lo) ||
+      R.radioKPSS ||
+      Pip.mode === 5
+    );
   };
   const stopHum = function (): void {
     if (m) {
@@ -126,6 +141,29 @@
     if (!hb) {
       hb = new Uint8Array(4620);
       if (!E.getAddressOf(hb, true)) hb = undefined;
+    }
+  };
+  // The tick once stopped for good on the device during radio tests (its
+  // interval gone from the timers, no error logged; cause not found). If it
+  // has not run for 1.5 s and is no longer among the timers, it is started
+  // again: checked whenever a sound or the radio is started, and when the
+  // app opens. (If the timers cannot be read, only after 5 s.)
+  const alive = function (): void {
+    if (getTime() - tb < 1.5) return;
+    let ok = false;
+    try {
+      // (the key built here: a literal \xff would be written to the file as
+      // two UTF-8 bytes)
+      const T = (global as CrtGlobal)[String.fromCharCode(255) as '\xff'];
+      const L = T && T.timers;
+      if (!L) throw new Error('no timers');
+      for (const k in L) if (L[k].cb === tick) ok = true;
+    } catch (er) {
+      ok = getTime() - tb < 5;
+    }
+    if (!ok) {
+      Q.humI = setInterval(tick, 100);
+      tb = getTime();
     }
   };
   // A sample rate from a WAV file's header (0 when unreadable).
@@ -271,7 +309,20 @@
     }
   };
   const wA = function (p: string, op?: PipAudioStartOptions): void {
+    alive();
     const c = Q.humCfg;
+    // RADIO BUTTON: LIGHT ONLY (1.5.0): the radio's on and off clicks are
+    // not played off the RADIO page, so they do not stop the hum.
+    // With the light on alone, the tune buttons' sound is skipped too.
+    if (
+      c &&
+      c.r &&
+      Pip.mode !== 5 &&
+      (p === 'UI/RADIO_ON.wav' ||
+        p === 'UI/RADIO_OFF.wav' ||
+        (lo && p === 'RADIO/TUNING.wav'))
+    )
+      return;
     const ui = ('' + p).substr(0, 3) === 'UI/';
     if (m && c && ui && mix(p)) return;
     // Anything else starts at once: the hum stops first.
@@ -291,6 +342,7 @@
     b: Uint8Array | ArrayBuffer | string,
     op?: PipAudioVarOptions,
   ): void {
+    alive();
     // Over the hum, or mixed in by its app (with overlap): just mixed in.
     if (
       (m || (op && op.overlap)) &&
@@ -364,6 +416,46 @@
     }
     W.call(Pip, p, op);
   };
+  // RADIO BUTTON: LIGHT ONLY. Off the RADIO page, the radio button (play
+  // held, with a press of the left wheel) only lights the tuning light (as
+  // the firmware does, at the screen's brightness) and sets the flag, so the
+  // button still turns it off again; the FM chip stays off, so the radio is
+  // silent and the hum plays on. Anything else (turning it off, on from the
+  // RADIO page, or the alarm's radio) is the firmware's own.
+  const wE = function (a: boolean, b?: boolean): void {
+    alive();
+    const c = Q.humCfg;
+    const k = GL.BTN_PLAY;
+    if (a && c && c.r && Pip.mode !== 5 && GL.LED_TUNING && k && k.read()) {
+      lo = true;
+      try {
+        analogWrite(GL.LED_TUNING, Math.pow(2, Pip.brightness / 2) / 1024, {
+          soft: true,
+        });
+      } catch (er) {
+        // (no light: the flag still lets the button turn it off)
+      }
+      if (!b) R.radioOn = true;
+      return;
+    }
+    lo = false;
+    if (EN && RD) EN.call(RD, a, b);
+  };
+  // The tune buttons seek a station while the radio is on: with the light
+  // on alone there is no radio to tune (and a seek would start the chip).
+  const wK = function (u: number): void {
+    if (!lo && SK && RD) SK.call(RD, u);
+  };
+  // The firmware's isOn reads the chip and sets the flag from it: with the
+  // light only, the radio counts as on (so the button turns it off with one
+  // press, and the RADIO page can turn it off or start it properly).
+  const wI = function (): boolean {
+    if (lo) {
+      R.radioOn = true;
+      return true;
+    }
+    return IO && RD ? IO.call(RD) : false;
+  };
   // Whether the hum may play now; notes when someone else's sound is seen.
   const free = function (t: number, c: CrtHumCfg): boolean {
     if (quiet()) {
@@ -433,6 +525,7 @@
   const tick = function (): void {
     const c = Q.humCfg;
     const t = getTime();
+    tb = t;
     // Still no buffer: try again now and then (memory changes from page to
     // page), so clicks and music can be mixed over the hum once it is had.
     // Only with room to spare (a game may be short of memory) and never
@@ -456,7 +549,20 @@
   R.audioStop = wO;
   R.streamPlaying = wS;
   R.videoStart = wW;
-  Q.humVer = 17;
+  if (RD && EN && IO) {
+    RD.enable = wE;
+    RD.isOn = wI;
+    if (SK) RD.seek = wK;
+    // Started (or replaced by a newer version) while the light is on alone:
+    // the flag is set and the chip is off. Carry on with the light only.
+    try {
+      if (R.radioOn && !(RD.readReg(2) & 1)) lo = true;
+    } catch (er) {
+      lo = false;
+    }
+  }
+  Q.humVer = 22;
+  Q.humAlive = alive;
   Q.humTick = tick;
   // A new choice: the loop again at once with the new file (stopped first,
   // so it does not wait behind the old one). Someone else's sound is never
@@ -483,6 +589,9 @@
     if (R.audioStop === wO) R.audioStop = O;
     if (R.streamPlaying === wS) R.streamPlaying = S;
     if (R.videoStart === wW) R.videoStart = W;
+    if (RD && EN && RD.enable === wE) RD.enable = EN;
+    if (RD && IO && RD.isOn === wI) RD.isOn = IO;
+    if (RD && SK && RD.seek === wK) RD.seek = SK;
     if (m) O.call(Pip);
     m = false;
     hb = undefined;
@@ -491,6 +600,7 @@
     delete Q.humNew;
     delete Q.humOff;
     delete Q.humVer;
+    delete Q.humAlive;
   };
   // The buffer is taken now, inside the app. In 1.4.0, when memory was too
   // broken up for one 4620-byte piece here, nothing could be mixed over the

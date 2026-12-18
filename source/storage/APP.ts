@@ -73,9 +73,9 @@
   // SOUNDS OVER HUM: which sounds play over the hum (the rest stop it).
   const OVERS = ['CLICKS', 'ALL SOUNDS'];
   // The menu's rows, by what they do: style, glow, bars, hum, volume, pitch,
-  // sounds over hum, save, exit. Without the hum files the four hum rows are
-  // left out.
-  const ROWS_ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  // sounds over hum, radio button (id 9, new in 1.5.0), save, exit. Without
+  // the hum files the five hum rows are left out.
+  const ROWS_ALL = [0, 1, 2, 3, 4, 5, 6, 9, 7, 8];
   const ROWS_NOHUM = [0, 1, 2, 7, 8];
   const ROW_NAMES = [
     'STYLE',
@@ -85,11 +85,15 @@
     'HUM VOLUME',
     'HUM PITCH',
     'SOUNDS OVER HUM',
+    '',
+    '',
+    'RADIO BUTTON',
   ];
+  const RBTN = ['RADIO', 'LIGHT ONLY'];
   // The hum routine's version, as HUM.ts sets it in Pip.humVer (it runs in
   // the global scope, so it cannot read this). A routine of another version
   // is replaced when the app opens.
-  const HUM_VER = 17;
+  const HUM_VER = 22;
 
   // The routine behind LINE OVER TOP AND BOTTOM BARS. It has to outlive this
   // app, so it is started from a string: a string timer runs in the global
@@ -163,13 +167,16 @@
     bars = 0,
     savedBars = 0,
     // CRT HUM: on, pitch (0-2), volume (0-4, shown as 1-5), sounds over it
-    // (0 clicks, 1 all); the saved ones as "h,p,v,a"; humOk when the hum
-    // files are on the card.
+    // (0 clicks, 1 all), RADIO BUTTON (0 radio; 1 light only: while the hum
+    // is on, the button that turns the FM radio on only lights the tuning
+    // light, so the hum keeps playing); the saved ones as "h,p,v,a,r"; humOk
+    // when the hum files are on the card.
     hum = 0,
     pitch = 0,
     vol = 2,
     over = 0,
-    savedHum = '0,0,2,0',
+    rbtn = 0,
+    savedHum = '0,0,2,0,0',
     humOk = false,
     // The row lit in the menu, as an index into rows().
     row = 0,
@@ -291,6 +298,7 @@
       o: DIR + '/OPEN' + n,
       d: OPEN_AT[pitch],
       a: over,
+      r: rbtn,
       k: DIR + '/CHK' + (pitch + 1) + (vol + 1) + '.bin',
       n: CHK_N[pitch],
       H: CHK_H[pitch],
@@ -301,6 +309,8 @@
     if (!P.humTick)
       setTimeout("eval(require('fs').readFile('" + DIR + "/HUM.js'))", 0);
     else if (!same && P.humNew) P.humNew();
+    // (a routine whose tick has stopped is started again)
+    if (P.humAlive) P.humAlive();
   }
 
   function humOffNow(): void {
@@ -356,6 +366,7 @@
           p: pitch,
           v: vol,
           a: over,
+          r: rbtn,
         }),
       );
       savedBars = bars;
@@ -382,6 +393,7 @@
       if (o.p && o.p > 0 && o.p < 3) pitch = o.p;
       if (o.v !== undefined && o.v >= 0 && o.v < VOLUMES) vol = o.v;
       over = o.a ? 1 : 0;
+      rbtn = o.r ? 1 : 0;
       savedHum = humNow();
     } catch (er) {
       print('CRT Theme Editor: saved choice not read: ' + String(er));
@@ -390,7 +402,7 @@
 
   // The hum choice as one string, to compare with the saved one.
   function humNow(): string {
-    return hum + ',' + pitch + ',' + vol + ',' + over;
+    return hum + ',' + pitch + ',' + vol + ',' + over + ',' + rbtn;
   }
 
   // What a row says, by its id.
@@ -418,7 +430,9 @@
                 ? vol + 1 + ' OF ' + VOLUMES
                 : id === 5
                   ? PITCHES[pitch]
-                  : OVERS[over])
+                  : id === 9
+                    ? RBTN[rbtn]
+                    : OVERS[over])
     );
   }
 
@@ -493,6 +507,7 @@
         pitch = +v[1];
         vol = +v[2];
         over = +v[3];
+        rbtn = +v[4];
         humApply();
       }
     }
@@ -517,6 +532,7 @@
       if (id === 3) hum = hum ? 0 : 1;
       else if (id === 4) vol = (vol + 1) % VOLUMES;
       else if (id === 5) pitch = (pitch + 1) % 3;
+      else if (id === 9) rbtn = rbtn ? 0 : 1;
       else over = over ? 0 : 1;
       humApply();
       note = '';
@@ -554,7 +570,7 @@
       Pip.knob1Click(dir);
       row = (row - dir + n) % n;
       draw();
-    } else if (id < 7) change();
+    } else if (id < 7 || id > 8) change();
     else if (!exitTimeout) {
       if (id === 7 && !store()) {
         note = 'COULD NOT SAVE (NO SD CARD?)';
