@@ -75,8 +75,6 @@
   // The menu's rows, by what they do: style, glow, bars, hum, volume, pitch,
   // sounds over hum, radio button (id 9, new in 1.5.0), save, exit. Without
   // the hum files the five hum rows are left out.
-  const ROWS_ALL = [0, 1, 2, 3, 4, 5, 6, 9, 7, 8];
-  const ROWS_NOHUM = [0, 1, 2, 7, 8];
   const ROW_NAMES = [
     'STYLE',
     'GLOW ON BLACK',
@@ -93,7 +91,7 @@
   // The hum routine's version, as HUM.ts sets it in Pip.humVer (it runs in
   // the global scope, so it cannot read this). A routine of another version
   // is replaced when the app opens.
-  const HUM_VER = 24;
+  const HUM_VER = 26;
 
   // The routine behind LINE OVER TOP AND BOTTOM BARS. It has to outlive this
   // app, so it is started from a string: a string timer runs in the global
@@ -135,12 +133,12 @@
   //   every page through.
   // BAR_VER changes whenever this text does, so a newer app replaces a
   // routine an older version left in memory.
-  const BAR_VER = 5;
+  const BAR_VER = 6;
   const BAR_RUN =
-    'if(Pip.barWant&&!Pip.barSend){(function(){var o=checkMode,t=0,b=0,L=0,N=0,V=1,' +
+    'if(Pip.barWant&&!Pip.barSend){(function(){var o=checkMode,t=0,b=0,L=0,N=0,V=1,X=0,' +
     'A=Graphics.createArrayBuffer(57,1,2,{msb:true}),' +
     'B=Graphics.createArrayBuffer(80,3,2,{msb:true});' +
-    'Pip.barVer=5;' +
+    'Pip.barVer=6;' +
     'Pip.barSend=function(){if(Pip.sleeping)return;' +
     'var s=Pip.removeSubmenu;' +
     'if(s?s.bV!==N:!L){L=!s;N++;if(s)s.bV=N;V=1;try{s=MODEINFO[Pip.mode];' +
@@ -154,7 +152,13 @@
     'if(t){t--;Pip.blitImage(bH,53,7);Pip.blitImage(A,40,58,{scale:7})}' +
     'if(p>189&&p<467)b=2;' +
     'if(b){b--;Pip.blitImage(B,40,275,{scale:5});Pip.blitImage(bF,52,290)}};' +
-    'Pip.barWrap=function(){o();if(Pip.barSend)Pip.barSend()};' +
+    // (1.6.0) The stock checkMode runs as before; an error in the send is
+    // caught, kept in Pip.barErr for the app to show, and after three in a
+    // row the routine takes itself out, so the menu's interval (which a
+    // throw would remove) always survives.
+    'Pip.barWrap=function(){o();var s=Pip.barSend;if(s)try{s();X=0}catch(e){' +
+    'Pip.barErr=""+e;if(++X>2){if(checkMode===Pip.barWrap)checkMode=o;' +
+    'delete Pip.barSend;delete Pip.barVer}}};' +
     'Pip.barWrap.stock=o;checkMode=Pip.barWrap})()}';
   const P = Pip as CrtPip;
 
@@ -163,6 +167,19 @@
 
   let style = 3,
     glow = 1,
+    // LINE COLOUR (1.6.0): 0 the theme's, 1 custom; the custom red, green
+    // and blue (0-255, black allowed; -1 until first chosen); adj the colour
+    // row being changed with the wheels (-1 for none).
+    lc = 0,
+    lr = -1,
+    lg = 0,
+    lb = 0,
+    adj = -1,
+    // pend: a colour row was turned since the tables were last set. The
+    // tables are rebuilt and set at most once a tick (1.6.0: rebuilding them
+    // on every wheel click lagged and went on changing after the wheel had
+    // stopped, while the clicks were worked through).
+    pend = false,
     // LINE OVER TOP AND BOTTOM BARS: the choice on screen, and the one saved.
     bars = 0,
     savedBars = 0,
@@ -185,6 +202,9 @@
     // True once SAVE AND EXIT has stored the tables on screen. Until then,
     // closing the app any other way puts the stored tables back.
     kept = false,
+    // FREE MEMORY AND EXIT (1.6.0): take both routines out of memory as the
+    // app closes, without changing what is saved.
+    unload = false,
     note = '',
     lastKnob = 0,
     flipInterval: number | undefined,
@@ -205,6 +225,10 @@
     const k = KEEP[s] / 100;
     const lift = LIFT[s] / 100;
     const fl = gl / 20;
+    // LINE COLOUR: the custom colour (0-1 each), and how much of it shows
+    // on black: the glow, or the stock line's own amount.
+    const LC = [lr / 255, lg / 255, lb / 255];
+    const g0 = s ? fl : e;
     const p = [
       new Uint16Array(16),
       new Uint16Array(16),
@@ -235,6 +259,15 @@
           v[3 + ch] = c + d * q[ch] * n;
           v[6 + ch] = c + (e + q[ch]) * n;
           v[9 + ch] = c + (e + d * q[ch]) * n;
+        }
+        // LINE COLOUR: CUSTOM. Inside the line every shade moves 60% of the
+        // way to the same shade in the chosen colour (a little of it on
+        // black, as much as the glow): white turns the line pale, black
+        // darkens it, a colour tints it.
+        if (lc) {
+          const t = LC[ch] * (g0 + (1 - g0) * n);
+          v[6 + ch] = 0.4 * v[6 + ch] + 0.6 * t;
+          v[9 + ch] = 0.4 * v[9 + ch] + 0.6 * t * (d + lift * (1 - d));
         }
       }
       for (let t = 0; t < 4; t++)
@@ -317,7 +350,7 @@
     // A start still waiting in the timer queue does nothing without this.
     delete P.humWant;
     delete P.humCfg;
-    if (P.humOff) P.humOff();
+    if (P.humOff) P.humOff(true);
   }
 
   function humApply(): void {
@@ -326,8 +359,16 @@
   }
 
   // The rows the menu shows.
+  // By id: style 0, glow 1, line colour 10 (1.6.0) with its red, green and
+  // blue 11-13 when it is CUSTOM, bars 2, the hum's 3-6 and 9 (with its
+  // files), save 7, exit 8, free memory and exit 14 (1.6.0).
   function rows(): number[] {
-    return humOk ? ROWS_ALL : ROWS_NOHUM;
+    const r = [0, 1, 10];
+    if (lc) r.push(11, 12, 13);
+    r.push(2);
+    if (humOk) r.push(3, 4, 5, 6, 9);
+    r.push(7, 8, 14);
+    return r;
   }
 
   // Put back what the Pip-Boy would load at start-up.
@@ -348,7 +389,7 @@
 
   function store(): boolean {
     try {
-      if (!style && !col) delete settings.palette;
+      if (!style && !col && !lc) delete settings.palette;
       else
         settings.palette = build(style, glow)
           .map((a: Uint16Array) => btoa(a.buffer as ArrayBuffer))
@@ -356,19 +397,22 @@
       saveSettings();
       const fs = require('fs');
       if (!fs.statSync(DIR)) fs.mkdir(DIR);
-      fs.writeFileSync(
-        FILE,
-        JSON.stringify({
-          s: style,
-          g: glow,
-          b: bars,
-          h: hum,
-          p: pitch,
-          v: vol,
-          a: over,
-          r: rbtn,
-        }),
-      );
+      const o: CrtChoice = {
+        s: style,
+        g: glow,
+        b: bars,
+        h: hum,
+        p: pitch,
+        v: vol,
+        a: over,
+        r: rbtn,
+      };
+      // LINE COLOUR only once a custom colour has been chosen
+      if (lr >= 0) {
+        o.c = lc;
+        o.cc = [lr, lg, lb];
+      }
+      fs.writeFileSync(FILE, JSON.stringify(o));
       savedBars = bars;
       savedHum = humNow();
       kept = true;
@@ -394,6 +438,18 @@
       if (o.v !== undefined && o.v >= 0 && o.v < VOLUMES) vol = o.v;
       over = o.a ? 1 : 0;
       rbtn = o.r ? 1 : 0;
+      // LINE COLOUR: kept when the saved colour is three shades 0-255
+      const cc = o.cc;
+      if (
+        cc &&
+        cc.length === 3 &&
+        cc.every((x: number) => x >= 0 && x <= 255 && x === (x | 0))
+      ) {
+        lr = cc[0];
+        lg = cc[1];
+        lb = cc[2];
+        lc = o.c ? 1 : 0;
+      }
       savedHum = humNow();
     } catch (er) {
       print('CRT Theme Editor: saved choice not read: ' + String(er));
@@ -409,6 +465,25 @@
   function label(id: number): string {
     if (id === 7) return 'SAVE AND EXIT';
     if (id === 8) return 'EXIT WITHOUT SAVING';
+    if (id === 14) return 'FREE MEMORY AND EXIT';
+    if (id === 10)
+      return (
+        'LINE COLOUR: ' +
+        (!lc
+          ? 'THEME'
+          : !(lr + lg + lb)
+            ? 'BLACK'
+            : (lr & lg & lb) === 255
+              ? 'WHITE'
+              : 'CUSTOM')
+      );
+    if (id > 10 && id < 14) {
+      const t =
+        ['LINE RED', 'LINE GREEN', 'LINE BLUE'][id - 11] +
+        ': ' +
+        [lr, lg, lb][id - 11];
+      return adj === id ? '< ' + t + ' >' : t;
+    }
     return (
       ROW_NAMES[id] +
       ': ' +
@@ -511,6 +586,16 @@
         humApply();
       }
     }
+    // FREE MEMORY AND EXIT: the line over the bars and the hum leave memory
+    // (and give back what they hold) until the app is next opened. A start
+    // still waiting in the timer queue does nothing without the Want flags.
+    if (unload) {
+      delete P.barWant;
+      barsDrop();
+      delete P.humWant;
+      delete P.humCfg;
+      if (P.humOff) P.humOff(true);
+    }
     open = false;
     g.clear();
   }
@@ -525,9 +610,50 @@
     } else E.reboot();
   }
 
+  // The theme colour as the built-in colour menu keeps it (stock green if
+  // it never saved one), each shade rounded to the 17 steps here.
+  function themeRGB(): number[] {
+    const top = !!col && Math.max(col.r || 0, col.g || 0, col.b || 0) >= 64;
+    const q = col && top ? [col.r, col.g, col.b] : [0, 255, 0];
+    return q.map((x: number) => Math.round(x / 17) * 17);
+  }
+
+  // A colour row being changed: one step of 17 (16 steps, 0 to 255).
+  function shade(id: number, dir: number): void {
+    const cc = [lr, lg, lb];
+    const i = id - 11;
+    cc[i] = Math.max(0, Math.min(255, cc[i] + (dir > 0 ? 17 : -17)));
+    lr = cc[0];
+    lg = cc[1];
+    lb = cc[2];
+    pend = true;
+  }
+
   // Step the value on the current row to its next choice.
   function change(): void {
     const id = rows()[row];
+    if (id === 10) {
+      lc = lc ? 0 : 1;
+      // First time: start from the theme's colour, so nothing jumps
+      if (lc && lr < 0) {
+        const q = themeRGB();
+        lr = q[0];
+        lg = q[1];
+        lb = q[2];
+      }
+      adj = -1;
+      note = '';
+      apply();
+      draw();
+      return;
+    }
+    // A colour row: a press starts or ends changing it with the wheels
+    if (id > 10) {
+      adj = adj === id ? -1 : id;
+      note = adj < 0 ? '' : 'WHEELS: CHANGE   PRESS LEFT WHEEL: DONE';
+      draw();
+      return;
+    }
     if (id > 2) {
       if (id === 3) hum = hum ? 0 : 1;
       else if (id === 4) vol = (vol + 1) % VOLUMES;
@@ -566,17 +692,22 @@
     }
     const n = rows().length;
     const id = rows()[row];
-    if (dir) {
+    if (dir && adj >= 0) {
+      Pip.knob1Click(dir);
+      shade(adj, dir);
+    } else if (dir) {
       Pip.knob1Click(dir);
       row = (row - dir + n) % n;
       draw();
-    } else if (id < 7 || id > 8) change();
+    } else if ((id < 7 || id > 8) && id !== 14) change();
     else if (!exitTimeout) {
       if (id === 7 && !store()) {
         note = 'COULD NOT SAVE (NO SD CARD?)';
         draw();
         return;
       }
+      // FREE MEMORY AND EXIT: as EXIT WITHOUT SAVING, then the routines go.
+      if (id === 14) unload = true;
       // EXIT WITHOUT SAVING needs nothing more: closing puts the stored
       // tables back.
       exitTimeout = setTimeout(exit, 10);
@@ -588,6 +719,10 @@
   function onKnob2(dir: KnobDirection): void {
     if (!dir || !ok) return;
     Pip.knob2Click(dir);
+    if (adj >= 0) {
+      shade(adj, dir);
+      return;
+    }
     const n = rows().length;
     row = (row + (dir > 0 ? 1 : n - 1)) % n;
     draw();
@@ -599,6 +734,19 @@
   }
 
   Pip.remove = unhook;
+  // A routine that took itself out after errors (1.6.0) says so here once
+  // (it is started again below if its choice is ON). Errors it caught and
+  // carried on from only go to the console.
+  const hs = !!P.humErr && !P.humTick;
+  const bs = !!P.barErr && !P.barSend;
+  if (hs || bs)
+    note =
+      (hs ? (bs ? 'HUM AND LINE' : 'HUM') : 'LINE OVER BARS') +
+      ' STOPPED AFTER AN ERROR';
+  if (P.humErr || P.barErr)
+    print('CRT Theme Editor: ' + (P.humErr || '') + ' ' + (P.barErr || ''));
+  delete P.humErr;
+  delete P.barErr;
   load();
   // The hum is optional: its rows show only when its files are on the card
   // (checked by the first one; a choice whose file is missing stays silent).
@@ -622,10 +770,20 @@
   flipInterval = setInterval(() => {
     if (Pip.sleeping || (global.BTN_POWER && BTN_POWER.read())) unhook();
     else if (open) {
+      if (pend) {
+        pend = false;
+        apply();
+        draw();
+      }
       G.flip();
       // The main menu is not running while the app is open, so send the
       // bars from here to show the setting at work.
-      if (bars && P.barSend) P.barSend();
+      if (bars && P.barSend)
+        try {
+          P.barSend();
+        } catch (er) {
+          // (the menu's wrapper counts errors and takes the routine out)
+        }
     }
   }, 50);
 })();

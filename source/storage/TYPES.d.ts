@@ -28,6 +28,9 @@ interface CrtChoice {
   /** RADIO BUTTON (1.5.0): 1 light only, the radio's button only lights
    * the tuning light while the hum is on. */
   r?: number;
+  /** LINE COLOUR (1.6.0): c 1 custom, cc its red, green and blue (0-255). */
+  c?: number;
+  cc?: number[];
 }
 
 /** What CRT HUM plays: f the loop, o the opening played once on a fresh
@@ -86,10 +89,17 @@ interface CrtPip {
   humVer?: number;
   /** CRT HUM: start again now with a new choice. */
   humNew?: () => void;
-  /** CRT HUM: take the routine out of memory. */
-  humOff?: () => void;
+  /** CRT HUM: take the routine out of memory; gone: for good (not replaced
+   * by a newer version), so a light-only radio is turned off properly. */
+  humOff?: (gone?: boolean) => void;
   /** CRT HUM: start the routine's tick again if it has stopped. */
   humAlive?: () => void;
+  /** The last error the hum routine caught in its own code (1.6.0); the
+   * routine takes itself out after three within 10 s. The app shows it. */
+  humErr?: string;
+  /** The same for the routine behind the line over the bars, which takes
+   * itself out after three failed sends in a row. */
+  barErr?: string;
 }
 
 /** The firmware's FM radio object: enable(on, keepFlag) turns the chip and

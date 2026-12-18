@@ -70,6 +70,15 @@
 //   HUM<pitch><volume>.wav: whole 3-second cycles of the steady hum, looped,
 //   whose end runs into its start. A new choice in the menu is heard at
 //   once, with the loop.
+// - 1.6.0 (v25), so that the routine can never break the Pip-Boy's own
+//   functions it stands in for: each one runs the stock function as if the
+//   routine were not there, and an error in the routine's own part is
+//   caught (oops). After three such errors within 10 s the routine takes
+//   itself out and puts every stock function back; the app shows the error
+//   the next time it opens. The radio's functions are replaced only while
+//   RADIO BUTTON: LIGHT ONLY needs them. With memory short (under 1,200
+//   blocks free) the buffer is given back. v26: a click is mixed only when
+//   it fits in what is queued and the last one has ended (see mix).
 (function (): void {
   const Q = Pip as CrtPip;
   const R = Pip as CrtAudio;
@@ -117,7 +126,19 @@
     // tb: when the tick last ran (see alive). ws: the Pip-Boy was asleep at
     // the last tick.
     tb = 0,
-    ws = false;
+    ws = false,
+    // en, et: errors caught in the routine's own part, and when the last
+    // came (see oops). hm: when free memory is next looked at. rw: the
+    // radio's functions are the routine's (LIGHT ONLY only).
+    en = 0,
+    et = 0,
+    hm = 0,
+    rw = false,
+    // lm: the buffer was given back for want of memory; not taken again
+    // (by a click or a sound either) until there is plenty.
+    lm = false,
+    // mc: when the click last mixed over the hum ends (see mix).
+    mc = 0;
   const quiet = function (): boolean {
     return !!(
       Pip.sleeping ||
@@ -138,9 +159,22 @@
     if (F) F.close();
     F = undefined;
   };
+  // An error in the routine's own part. The stock function still runs (each
+  // wrapper calls it as if the routine were not there, and an error from the
+  // stock function itself reaches its caller unchanged). The error is kept
+  // for the app to show; after three within 10 s the routine takes itself
+  // out (humOff), putting back everything it replaced.
+  const oops = function (s: string): void {
+    const t = getTime();
+    if (t - et > 10) en = 0;
+    et = t;
+    Q.humErr = s;
+    en++;
+    if (en > 2 && Q.humOff) Q.humOff(true);
+  };
   // The routine's buffer, taken while memory is in one piece, and kept.
   const hold = function (): void {
-    if (!hb) {
+    if (!hb && !lm) {
       hb = new Uint8Array(4620);
       if (!E.getAddressOf(hb, true)) hb = undefined;
     }
@@ -267,31 +301,45 @@
   // the apps list memory is too broken up for the 3.3 KB the firmware's
   // audioRead needs in one piece, and every click stopped the hum (v10-
   // v14). Longer ones (a tab's 11 KB click) still go through audioRead.
+  // 1.6.0: a click is mixed only when it fits in what is queued (mixed past
+  // the end, the rest is added after the queue and pushes the hum back, which
+  // the user heard as the hum stopping while clicking fast), and not while
+  // the last one is still sounding (a burst of clicks piled up the same way).
+  // A click left out that way is skipped, and the hum plays on.
+  const room = function (s: number): boolean {
+    return 13568 - Pip.audioGetFree() >= 1024 + s;
+  };
   const mix = function (p: string): boolean {
+    // Memory short: nothing read in for mixing (the click plays on its own).
+    if (lm) return false;
+    const t = getTime();
+    if (t < mc) return true;
     try {
       const f = E.openFile(p, 'r');
       const d = f.read(4800);
       f.close();
       hold();
       if (hb && typeof d === 'string') {
-        const t = d.indexOf('fmt ');
+        const w = d.indexOf('fmt ');
         const k = d.indexOf('data');
         const n =
           k > 0 && k + 8 <= d.length
             ? (d.charCodeAt(k + 4) | (d.charCodeAt(k + 5) << 8)) & 0xfffe
             : 0;
         if (
-          t > 0 &&
-          t + 24 <= d.length &&
-          d.charCodeAt(t + 8) === 1 &&
-          d.charCodeAt(t + 22) === 16 &&
-          (d.charCodeAt(t + 12) | (d.charCodeAt(t + 13) << 8)) === 16000 &&
+          w > 0 &&
+          w + 24 <= d.length &&
+          d.charCodeAt(w + 8) === 1 &&
+          d.charCodeAt(w + 22) === 16 &&
+          (d.charCodeAt(w + 12) | (d.charCodeAt(w + 13) << 8)) === 16000 &&
           n &&
           n <= 4620 &&
           k + 8 + n <= d.length
         ) {
+          if (!room(n / 2)) return true;
           hb.set(new Uint8Array(E.toArrayBuffer(d), k + 8, n));
           V.call(Pip, new Uint8Array(hb.buffer, 0, n), { overlap: true });
+          mc = t + n / 32000;
           return true;
         }
       }
@@ -300,75 +348,104 @@
       // Only from flat memory: a buffer in pieces would be added after the
       // queued hum (up to a second late) instead of mixed in.
       if (!a || a.length > 16000 || !E.getAddressOf(a, true)) return false;
+      // (16-bit: two bytes a sample; ADPCM about four samples a byte)
+      const sm = i.encoding === 16 ? a.length / 2 : a.length * 4;
+      if (!room(sm)) return true;
       V.call(Pip, a, {
         overlap: true,
         encoding: i.encoding,
         blockAlign: i.blockAlign,
       });
+      mc = t + sm / 16000;
       return true;
     } catch (er) {
       return false;
     }
   };
+  // (d in the wrappers: 0 the stock call not made yet, 1 making it, 2 made)
   const wA = function (p: string, op?: PipAudioStartOptions): void {
-    alive();
-    const c = Q.humCfg;
-    // RADIO BUTTON: LIGHT ONLY (1.5.0): the radio's on and off clicks are
-    // not played off the RADIO page, so they do not stop the hum.
-    // With the light on alone, the tune buttons' sound is skipped too.
-    if (
-      c &&
-      c.r &&
-      Pip.mode !== 5 &&
-      (p === 'UI/RADIO_ON.wav' ||
-        p === 'UI/RADIO_OFF.wav' ||
-        (lo && p === 'RADIO/TUNING.wav'))
-    )
-      return;
-    const ui = ('' + p).substr(0, 3) === 'UI/';
-    if (m && c && ui && mix(p)) return;
-    // Anything else starts at once: the hum stops first.
-    stopHum();
-    feedOff();
-    h = getTime();
-    q = ui;
-    x = true;
-    A.call(Pip, p, op);
-    // ALL: the hum goes on under a 16 kHz file, which it then follows.
-    if (c && c.a && !ui && rate(p) === 16000) {
-      x = false;
-      feedOn(c.k);
+    let d = 0;
+    try {
+      alive();
+      const c = Q.humCfg;
+      // RADIO BUTTON: LIGHT ONLY (1.5.0): the radio's on and off clicks are
+      // not played off the RADIO page, so they do not stop the hum.
+      // With the light on alone, the tune buttons' sound is skipped too.
+      if (
+        c &&
+        c.r &&
+        Pip.mode !== 5 &&
+        (p === 'UI/RADIO_ON.wav' ||
+          p === 'UI/RADIO_OFF.wav' ||
+          (lo && p === 'RADIO/TUNING.wav'))
+      )
+        return;
+      const ui = ('' + p).substr(0, 3) === 'UI/';
+      if (m && c && ui && mix(p)) return;
+      // Anything else starts at once: the hum stops first.
+      stopHum();
+      feedOff();
+      h = getTime();
+      q = ui;
+      x = true;
+      d = 1;
+      A.call(Pip, p, op);
+      d = 2;
+      // ALL: the hum goes on under a 16 kHz file, which it then follows.
+      if (c && c.a && !ui && rate(p) === 16000) {
+        x = false;
+        feedOn(c.k);
+      }
+    } catch (er) {
+      if (d === 1) throw er;
+      oops(String(er));
+      if (!d) A.call(Pip, p, op);
     }
   };
   const wV = function (
     b: Uint8Array | ArrayBuffer | string,
     op?: PipAudioVarOptions,
   ): void {
-    alive();
-    // Over the hum, or mixed in by its app (with overlap): just mixed in.
-    if (
-      (m || (op && op.overlap)) &&
-      !(op && op.sampleRate && op.sampleRate !== 16000)
-    ) {
-      // An app that mixes its own: ALL's pieces stop for its sound.
-      if (!m) feedOff();
-      const n: PipAudioVarOptions = { overlap: true };
-      if (op && op.encoding) n.encoding = op.encoding;
-      if (op && op.blockAlign) n.blockAlign = op.blockAlign;
-      V.call(Pip, b, n);
-      return;
+    let d = 0;
+    try {
+      alive();
+      // Over the hum, or mixed in by its app (with overlap): just mixed in.
+      if (
+        (m || (op && op.overlap)) &&
+        !(op && op.sampleRate && op.sampleRate !== 16000)
+      ) {
+        // An app that mixes its own: ALL's pieces stop for its sound.
+        if (!m) feedOff();
+        const n: PipAudioVarOptions = { overlap: true };
+        if (op && op.encoding) n.encoding = op.encoding;
+        if (op && op.blockAlign) n.blockAlign = op.blockAlign;
+        d = 1;
+        V.call(Pip, b, n);
+        d = 2;
+        return;
+      }
+      // At another rate: the hum stops first, so it plays at once and right.
+      stopHum();
+      feedOff();
+      h = getTime();
+      q = true;
+      x = true;
+      d = 1;
+      V.call(Pip, b, op);
+      d = 2;
+    } catch (er) {
+      if (d === 1) throw er;
+      oops(String(er));
+      if (!d) V.call(Pip, b, op);
     }
-    // At another rate: the hum stops first, so it plays at once and right.
-    stopHum();
-    feedOff();
-    h = getTime();
-    q = true;
-    x = true;
-    V.call(Pip, b, op);
   };
   const wO = function (): void {
     m = false;
-    feedOff();
+    try {
+      feedOff();
+    } catch (er) {
+      oops(String(er));
+    }
     O.call(Pip);
   };
   const wS = function (): 'video' | 'audio' | 'both' | undefined {
@@ -410,8 +487,12 @@
     }
     v = !a;
     if (a) {
-      stopHum();
-      feedOff();
+      try {
+        stopHum();
+        feedOff();
+      } catch (er) {
+        oops(String(er));
+      }
       h = getTime();
       q = false;
       x = true;
@@ -437,22 +518,31 @@
   // silent and the hum plays on. Anything else (turning it off, on from the
   // RADIO page, or the alarm's radio) is the firmware's own.
   const wE = function (a: boolean, b?: boolean): void {
-    alive();
-    const c = Q.humCfg;
-    const k = GL.BTN_PLAY;
-    if (a && c && c.r && Pip.mode !== 5 && GL.LED_TUNING && k && k.read()) {
-      lo = true;
-      lite();
-      if (!b) R.radioOn = true;
-      return;
+    let d = 0;
+    try {
+      alive();
+      const c = Q.humCfg;
+      const k = GL.BTN_PLAY;
+      if (a && c && c.r && Pip.mode !== 5 && GL.LED_TUNING && k && k.read()) {
+        lo = true;
+        lite();
+        if (!b) R.radioOn = true;
+        return;
+      }
+      // Powering off (the chip off, the flag kept for waking) with the light
+      // on alone: the light stays the hum's, so after waking (the firmware
+      // lights it again from the flag) the hum plays on. Up to the first
+      // 1.5.0 build this ended the light only, and the hum stayed quiet
+      // after waking until the button was pressed off and on.
+      if (!(!a && b && lo)) lo = false;
+      d = 1;
+      if (EN && RD) EN.call(RD, a, b);
+      d = 2;
+    } catch (er) {
+      if (d === 1) throw er;
+      oops(String(er));
+      if (!d && EN && RD) EN.call(RD, a, b);
     }
-    // Powering off (the chip off, the flag kept for waking) with the light
-    // on alone: the light stays the hum's, so after waking (the firmware
-    // lights it again from the flag) the hum plays on. Up to the first
-    // 1.5.0 build this ended the light only, and the hum stayed quiet after
-    // waking until the button was pressed off and on.
-    if (!(!a && b && lo)) lo = false;
-    if (EN && RD) EN.call(RD, a, b);
   };
   // The tune buttons seek a station while the radio is on: with the light
   // on alone there is no radio to tune (and a seek would start the chip).
@@ -468,6 +558,23 @@
       return true;
     }
     return IO && RD ? IO.call(RD) : false;
+  };
+  // RADIO BUTTON: LIGHT ONLY needs the radio's enable, isOn and seek (1.6.0:
+  // only then; with RADIO they stay the firmware's own). Kept while the
+  // light is still on alone after a switch back to RADIO, until it is off.
+  const radioWrap = function (): void {
+    if (rw || !RD || !EN || !IO) return;
+    RD.enable = wE;
+    RD.isOn = wI;
+    if (SK) RD.seek = wK;
+    rw = true;
+  };
+  const radioUnwrap = function (): void {
+    if (!rw || !RD) return;
+    if (EN && RD.enable === wE) RD.enable = EN;
+    if (IO && RD.isOn === wI) RD.isOn = IO;
+    if (SK && RD.seek === wK) RD.seek = SK;
+    rw = false;
   };
   // Whether the hum may play now; notes when someone else's sound is seen.
   const free = function (t: number, c: CrtHumCfg): boolean {
@@ -536,32 +643,57 @@
     }, c.d * 1000);
   };
   const tick = function (): void {
-    const c = Q.humCfg;
-    const t = getTime();
-    tb = t;
-    // Woken with the light on alone: the firmware's wake lights the screen
-    // and its other lights but not the tuning light, so the radio counted as
-    // on with the light dark, and the first press of the button only flashed
-    // it off. Light it again once the Pip-Boy is awake.
-    const sl = !!Pip.sleeping;
-    if (ws && !sl && lo && R.radioOn) lite();
-    ws = sl;
-    // Still no buffer: try again now and then (memory changes from page to
-    // page), so clicks and music can be mixed over the hum once it is had.
-    // Only with room to spare (a game may be short of memory) and never
-    // with a collection (process.memory(false) does none).
-    if (!hb && t > hw) {
-      hw = t + 5;
-      try {
-        if (process.memory(false).free > 1500) hold();
-      } catch (er) {
-        hb = undefined;
+    try {
+      const c = Q.humCfg;
+      const t = getTime();
+      tb = t;
+      if ((c && c.r) || lo) radioWrap();
+      else radioUnwrap();
+      // Woken with the light on alone: the firmware's wake lights the screen
+      // and its other lights but not the tuning light, so the radio counted
+      // as on with the light dark, and the first press of the button only
+      // flashed it off. Light it again once the Pip-Boy is awake.
+      const sl = !!Pip.sleeping;
+      if (ws && !sl && lo && R.radioOn) lite();
+      ws = sl;
+      // The buffer and free memory, looked at once a second (1.6.0; the
+      // reading does no collection). Memory short (under 1,200 blocks free:
+      // a big game, or another app that stays in memory): the buffer is
+      // given back, and sounds then stop the hum instead of playing over it.
+      // Without it, it is tried again now and then, only with plenty to
+      // spare (over 2,000 blocks, as at the menu), so clicks and music can
+      // be mixed over the hum once it is had.
+      if (t > hm) {
+        hm = t + 1;
+        // (unreadable, as when memory has run out: counted as short)
+        let fr = 0;
+        try {
+          fr = process.memory(false).free;
+        } catch (er) {
+          fr = 0;
+        }
+        if (hb && fr < 1200) {
+          feedOff();
+          hb = undefined;
+          lm = true;
+          hw = t + 5;
+        } else if (!hb && t > hw) {
+          hw = t + 5;
+          if (fr > 2000) lm = false;
+          try {
+            if (!lm) hold();
+          } catch (er) {
+            hb = undefined;
+          }
+        }
       }
-    }
-    // (not while ALL's pieces still run on after a sound)
-    if (c && !F && free(t, c) && !m) {
-      if (o) open(c, t);
-      else play(c.f, t);
+      // (not while ALL's pieces still run on after a sound)
+      if (c && !F && free(t, c) && !m) {
+        if (o) open(c, t);
+        else play(c.f, t);
+      }
+    } catch (er) {
+      oops(String(er));
     }
   };
   R.audioStart = wA;
@@ -570,9 +702,6 @@
   R.streamPlaying = wS;
   R.videoStart = wW;
   if (RD && EN && IO) {
-    RD.enable = wE;
-    RD.isOn = wI;
-    if (SK) RD.seek = wK;
     // Started (or replaced by a newer version) while the light is on alone:
     // the flag is set and the chip is off. Carry on with the light only.
     try {
@@ -583,8 +712,10 @@
     } catch (er) {
       lo = false;
     }
+    const c0 = Q.humCfg;
+    if ((c0 && c0.r) || lo) radioWrap();
   }
-  Q.humVer = 24;
+  Q.humVer = 26;
   Q.humAlive = alive;
   Q.humTick = tick;
   // A new choice: the loop again at once with the new file (stopped first,
@@ -601,20 +732,31 @@
     } else stopHum();
   };
   // Take the routine out: put the stock functions back if they are still
-  // the hum's, and stop the hum if it is playing.
-  Q.humOff = function (): void {
+  // the hum's, and stop the hum if it is playing. gone (1.6.0): for good (the
+  // hum turned off, FREE MEMORY AND EXIT, or after errors), not replaced by
+  // a newer version. With the light on alone the radio is then turned off
+  // properly: the menu turns the real radio on whenever the flag is set and
+  // the chip is off (found on the device: FREE MEMORY AND EXIT with the light
+  // on alone switched the FM radio on at the next menu).
+  Q.humOff = function (gone?: boolean): void {
     if (Q.humI) clearInterval(Q.humI);
     if (z) clearTimeout(z);
     z = 0;
     feedOff();
+    if (gone && lo && EN && RD) {
+      lo = false;
+      try {
+        EN.call(RD, false);
+      } catch (er) {
+        // (the radio could not be reached: nothing more to do)
+      }
+    }
     if (R.audioStart === wA) R.audioStart = A;
     if (R.audioStartVar === wV) R.audioStartVar = V;
     if (R.audioStop === wO) R.audioStop = O;
     if (R.streamPlaying === wS) R.streamPlaying = S;
     if (R.videoStart === wW) R.videoStart = W;
-    if (RD && EN && RD.enable === wE) RD.enable = EN;
-    if (RD && IO && RD.isOn === wI) RD.isOn = IO;
-    if (RD && SK && RD.seek === wK) RD.seek = SK;
+    radioUnwrap();
     if (m) O.call(Pip);
     m = false;
     hb = undefined;
