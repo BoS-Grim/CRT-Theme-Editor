@@ -110,6 +110,8 @@ height.
 New in 1.4.0, with the optional files installed. Four more rows appear in the
 app:
 
+![The CRT hum rows in CRT Theme Editor](screenshot-hum.png)
+
 | Row               | Values                                                            |
 | ----------------- | ----------------------------------------------------------------- |
 | `CRT HUM`         | `ON` or `OFF`                                                     |
