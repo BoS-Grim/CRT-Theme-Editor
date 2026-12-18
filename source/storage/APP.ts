@@ -28,6 +28,15 @@
 //  It lives in memory until the Pip-Boy is switched off: open this app once
 //  after switching on to start it again. Nothing is written to the Pip-Boy's
 //  internal flash.
+//
+//  CRT HUM (1.4.0, optional files OPEN11-35.WAV and HUM11-35.WAV: pitch
+//  1-3, volume 1-5): a CRT hum that loops wherever you are, whenever nothing
+//  else is making a sound. Its opening (start-up and click) plays once when
+//  it starts; after that only the steady hum loops. SOUNDS OVER HUM: CLICKS
+//  mixes clicks in over it; ALL SOUNDS also keeps it going under other
+//  sounds (optional files CHK11-35.BIN). Five volumes (one file each, 6 dB
+//  apart: the Pip-Boy has one volume for every sound) and three pitches.
+//  Like the bars, it lives in memory until the Pip-Boy is switched off.
 
 (function (): void {
   if (Pip.removeSubmenu) Pip.removeSubmenu();
@@ -48,6 +57,39 @@
   // headroom for the line), and how far the dim rows rise inside the line.
   const KEEP = [100, 85, 100, 100];
   const LIFT = [0, 0, 100, 50];
+  // CRT HUM: the recording as sent, a lower and a higher one (4 semitones),
+  // each at five volumes.
+  const PITCHES = ['ORIGINAL', 'LOWER', 'HIGHER'];
+  const VOLUMES = 5;
+  // Seconds into each pitch's opening where its loop begins: the first
+  // 3-second cycle after the click (the lower and higher pitches are the
+  // recording played slower and faster, so their cycles are longer and
+  // shorter).
+  const OPEN_AT = [3, 3.7797, 2.3811];
+  // ALL SOUNDS: per pitch, the pieces in CHK<pitch><volume>.bin and how many
+  // samples apart they play (the loop's length over the number of pieces).
+  const CHK_N = [24, 74, 28];
+  const CHK_H = [3996.9583, 4082, 4082];
+  // SOUNDS OVER HUM: which sounds play over the hum (the rest stop it).
+  const OVERS = ['CLICKS', 'ALL SOUNDS'];
+  // The menu's rows, by what they do: style, glow, bars, hum, volume, pitch,
+  // sounds over hum, save, exit. Without the hum files the four hum rows are
+  // left out.
+  const ROWS_ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const ROWS_NOHUM = [0, 1, 2, 7, 8];
+  const ROW_NAMES = [
+    'STYLE',
+    'GLOW ON BLACK',
+    'LINE OVER TOP AND BOTTOM BARS',
+    'CRT HUM',
+    'HUM VOLUME',
+    'HUM PITCH',
+    'SOUNDS OVER HUM',
+  ];
+  // The hum routine's version, as HUM.ts sets it in Pip.humVer (it runs in
+  // the global scope, so it cannot read this). A routine of another version
+  // is replaced when the app opens.
+  const HUM_VER = 16;
 
   // The routine behind LINE OVER TOP AND BOTTOM BARS. It has to outlive this
   // app, so it is started from a string: a string timer runs in the global
@@ -57,7 +99,7 @@
   // - The line's row comes from the clock, as in the firmware: one sweep every
   //   5.33 s, 110 rows above the screen to 530 below its top. Each bar is sent
   //   from a little before the line reaches it until about 0.7 s after it
-  //   should have left (measured on firmware 1.35: stopping sooner left the
+  //   should have left (measured on firmware 2.04: stopping sooner left the
   //   lower rows of the header lit until the next sweep).
   // - A and B are black strips, scaled up, for the unused rows between the
   //   bars and the content (58-64 and 275-289), so the glow on black has no
@@ -112,11 +154,24 @@
     'Pip.barWrap.stock=o;checkMode=Pip.barWrap})()}';
   const P = Pip as CrtPip;
 
+  // The routine behind CRT HUM lives in its own file, HUM.js (from HUM.ts),
+  // which the app starts with a string timer (see humOn).
+
   let style = 3,
     glow = 1,
     // LINE OVER TOP AND BOTTOM BARS: the choice on screen, and the one saved.
     bars = 0,
     savedBars = 0,
+    // CRT HUM: on, pitch (0-2), volume (0-4, shown as 1-5), sounds over it
+    // (0 clicks, 1 all); the saved ones as "h,p,v,a"; humOk when the hum
+    // files are on the card.
+    hum = 0,
+    pitch = 0,
+    vol = 2,
+    over = 0,
+    savedHum = '0,0,2,0',
+    humOk = false,
+    // The row lit in the menu, as an index into rows().
     row = 0,
     // False once the app has closed.
     open = true,
@@ -224,6 +279,47 @@
     g.reset();
   }
 
+  // Start the hum, or tell a running one about a new choice.
+  function humOn(): void {
+    P.humWant = true;
+    const n = '' + (pitch + 1) + (vol + 1) + '.wav';
+    const f = DIR + '/HUM' + n;
+    // The same choice already playing (the app opened again): leave it.
+    const same = P.humTick && P.humCfg && P.humCfg.f === f;
+    P.humCfg = {
+      f: f,
+      o: DIR + '/OPEN' + n,
+      d: OPEN_AT[pitch],
+      a: over,
+      k: DIR + '/CHK' + (pitch + 1) + (vol + 1) + '.bin',
+      n: CHK_N[pitch],
+      H: CHK_H[pitch],
+    };
+    // A routine left by an older version of this app is replaced.
+    if (P.humTick && P.humVer !== HUM_VER && P.humOff) P.humOff();
+    // (its own file: the app holds none of its code, see HUM.ts)
+    if (!P.humTick)
+      setTimeout("eval(require('fs').readFile('" + DIR + "/HUM.js'))", 0);
+    else if (!same && P.humNew) P.humNew();
+  }
+
+  function humOffNow(): void {
+    // A start still waiting in the timer queue does nothing without this.
+    delete P.humWant;
+    delete P.humCfg;
+    if (P.humOff) P.humOff();
+  }
+
+  function humApply(): void {
+    if (hum && humOk) humOn();
+    else humOffNow();
+  }
+
+  // The rows the menu shows.
+  function rows(): number[] {
+    return humOk ? ROWS_ALL : ROWS_NOHUM;
+  }
+
   // Put back what the Pip-Boy would load at start-up.
   function revert(): void {
     if (!ok) return;
@@ -250,8 +346,20 @@
       saveSettings();
       const fs = require('fs');
       if (!fs.statSync(DIR)) fs.mkdir(DIR);
-      fs.writeFileSync(FILE, JSON.stringify({ s: style, g: glow, b: bars }));
+      fs.writeFileSync(
+        FILE,
+        JSON.stringify({
+          s: style,
+          g: glow,
+          b: bars,
+          h: hum,
+          p: pitch,
+          v: vol,
+          a: over,
+        }),
+      );
       savedBars = bars;
+      savedHum = humNow();
       kept = true;
       return true;
     } catch (er) {
@@ -270,17 +378,73 @@
       if (o.s >= 0 && o.s < 4) style = o.s;
       if (o.g >= 0 && o.g < 3) glow = o.g;
       bars = savedBars = o.b ? 1 : 0;
+      hum = o.h ? 1 : 0;
+      if (o.p && o.p > 0 && o.p < 3) pitch = o.p;
+      if (o.v !== undefined && o.v >= 0 && o.v < VOLUMES) vol = o.v;
+      over = o.a ? 1 : 0;
+      savedHum = humNow();
     } catch (er) {
       print('CRT Theme Editor: saved choice not read: ' + String(er));
     }
   }
 
-  function line(i: number, y: number, t: string): void {
-    if (i === row) {
-      G.setColor(1).fillRect(24, y - 10, 376, y + 10);
-      G.setColor(3).drawRect(24, y - 10, 376, y + 10);
+  // The hum choice as one string, to compare with the saved one.
+  function humNow(): string {
+    return hum + ',' + pitch + ',' + vol + ',' + over;
+  }
+
+  // What a row says, by its id.
+  function label(id: number): string {
+    if (id === 7) return 'SAVE AND EXIT';
+    if (id === 8) return 'EXIT WITHOUT SAVING';
+    return (
+      ROW_NAMES[id] +
+      ': ' +
+      (id === 0
+        ? STYLES[style]
+        : id === 1
+          ? style
+            ? GLOWS[glow]
+            : '-'
+          : id === 2
+            ? bars
+              ? 'ON'
+              : 'OFF'
+            : id === 3
+              ? hum
+                ? 'ON'
+                : 'OFF'
+              : id === 4
+                ? vol + 1 + ' OF ' + VOLUMES
+                : id === 5
+                  ? PITCHES[pitch]
+                  : OVERS[over])
+    );
+  }
+
+  // The menu as a wheel, as in Dust & Rads: the lit row in the middle, two
+  // rows either side of it (as many as fit above the blocks), wrapping round,
+  // and a slim scroll marker on the right (arrows, a rail and a thumb for the
+  // place in the list). Rows are 21 px apart, centred at y 40 to 124.
+  function wheel(): void {
+    const ids = rows();
+    const n = ids.length;
+    G.setColor(3).fillRect(24, 72, 360, 92);
+    for (let r = -2; r < 3; r++) {
+      // With fewer than five rows in the list, none is shown twice.
+      if (r && (r + n) % n === 0) continue;
+      const s = label(ids[(row + r + n) % n]);
+      G.setColor(r ? 2 : 0);
+      if (r) G.setFontMonofonto16();
+      else G.setFontMonofonto18();
+      G.drawString(s, 192, 82 + r * 21);
     }
-    G.setColor(3).drawString(t, 200, y);
+    const h = Math.floor(86 / n);
+    G.setColor(2)
+      .fillPoly([372, 30, 367, 36, 377, 36])
+      .fillPoly([372, 134, 367, 128, 377, 128]);
+    G.setColor(1).drawLine(372, 39, 372, 125);
+    G.setColor(3).fillRect(371, 39 + row * h, 373, 39 + row * h + h);
   }
 
   // The content buffer is 210 rows high.
@@ -295,19 +459,15 @@
       G.setColor(2).drawString('PRESS LEFT WHEEL TO EXIT', 200, 160);
       return;
     }
-    line(0, 42, 'STYLE: ' + STYLES[style]);
-    line(1, 63, 'GLOW ON BLACK: ' + (style ? GLOWS[glow] : '-'));
-    line(2, 84, 'LINE OVER TOP AND BOTTOM BARS: ' + (bars ? 'ON' : 'OFF'));
-    line(3, 105, 'SAVE AND EXIT');
-    line(4, 126, 'EXIT WITHOUT SAVING');
+    wheel();
     G.setColor(2).setFontMonofonto16();
-    G.drawString(note || 'WHEELS: MOVE   PRESS LEFT WHEEL: SELECT', 200, 144);
+    G.drawString(note || 'WHEELS: MOVE   PRESS LEFT WHEEL: SELECT', 200, 151);
     // Four blocks, black to bright, for watching the line cross each shade
     for (let i = 0; i < 4; i++) {
-      G.setColor(i).fillRect(32 + i * 85, 155, 112 + i * 85, 189);
-      G.setColor(2).drawRect(32 + i * 85, 155, 112 + i * 85, 189);
+      G.setColor(i).fillRect(32 + i * 85, 161, 112 + i * 85, 186);
+      G.setColor(2).drawRect(32 + i * 85, 161, 112 + i * 85, 186);
     }
-    G.setColor(2).drawString('WATCH THE LINE CROSS THE BLOCKS', 200, 200);
+    G.setColor(2).drawString('WATCH THE LINE CROSS THE BLOCKS', 200, 198);
   }
 
   function unhook(): void {
@@ -327,6 +487,14 @@
         if (bars) barsOn();
         else barsOff();
       }
+      if (ok && humNow() !== savedHum) {
+        const v = savedHum.split(',');
+        hum = +v[0];
+        pitch = +v[1];
+        vol = +v[2];
+        over = +v[3];
+        humApply();
+      }
     }
     open = false;
     g.clear();
@@ -344,7 +512,18 @@
 
   // Step the value on the current row to its next choice.
   function change(): void {
-    if (row === 2) {
+    const id = rows()[row];
+    if (id > 2) {
+      if (id === 3) hum = hum ? 0 : 1;
+      else if (id === 4) vol = (vol + 1) % VOLUMES;
+      else if (id === 5) pitch = (pitch + 1) % 3;
+      else over = over ? 0 : 1;
+      humApply();
+      note = '';
+      draw();
+      return;
+    }
+    if (id === 2) {
       bars = bars ? 0 : 1;
       if (bars) barsOn();
       else barsOff();
@@ -352,8 +531,8 @@
       draw();
       return;
     }
-    if (row === 0) style = (style + 1) % 4;
-    else if (row === 1 && style) glow = (glow + 1) % 3;
+    if (id === 0) style = (style + 1) % 4;
+    else if (id === 1 && style) glow = (glow + 1) % 3;
     else return;
     note = '';
     apply();
@@ -369,13 +548,15 @@
       if (!dir && !exitTimeout) exitTimeout = setTimeout(exit, 10);
       return;
     }
+    const n = rows().length;
+    const id = rows()[row];
     if (dir) {
       Pip.knob1Click(dir);
-      row = (row - dir + 5) % 5;
+      row = (row - dir + n) % n;
       draw();
-    } else if (row < 3) change();
+    } else if (id < 7) change();
     else if (!exitTimeout) {
-      if (row === 3 && !store()) {
+      if (id === 7 && !store()) {
         note = 'COULD NOT SAVE (NO SD CARD?)';
         draw();
         return;
@@ -391,7 +572,8 @@
   function onKnob2(dir: KnobDirection): void {
     if (!dir || !ok) return;
     Pip.knob2Click(dir);
-    row = (row + (dir > 0 ? 1 : 4)) % 5;
+    const n = rows().length;
+    row = (row + (dir > 0 ? 1 : n - 1)) % n;
     draw();
   }
 
@@ -402,10 +584,18 @@
 
   Pip.remove = unhook;
   load();
+  // The hum is optional: its rows show only when its files are on the card
+  // (checked by the first one; a choice whose file is missing stays silent).
+  try {
+    humOk = !!require('fs').statSync(DIR + '/HUM11.wav');
+  } catch (er) {
+    humOk = false;
+  }
   apply();
-  // After the Pip-Boy has been switched off and on the routine is gone:
-  // start it again if the saved choice is ON.
+  // After the Pip-Boy has been switched off and on the routines are gone:
+  // start them again if the saved choice is ON.
   if (ok && bars) barsOn();
+  if (ok && hum && humOk) humOn();
   draw();
   Pip.on('knob1', onKnob1);
   Pip.on('knob2', onKnob2);

@@ -12,13 +12,47 @@ interface CrtColor {
 }
 
 /**
- * The app's own saved choice: style 0-3, glow 0-2, and 1 when the line is
- * also sent over the top and bottom bars (absent in files saved before 1.3.0).
+ * The app's own saved choice: style 0-3, glow 0-2, 1 when the line is also
+ * sent over the top and bottom bars (absent before 1.3.0), and CRT HUM (1.4.0):
+ * h 1 when on, p the pitch 0-2, v the volume 0-4 (shown as 1-5), a the
+ * sounds over it (0 clicks, 1 all).
  */
 interface CrtChoice {
   s: number;
   g: number;
   b?: number;
+  h?: number;
+  p?: number;
+  v?: number;
+  a?: number;
+}
+
+/** What CRT HUM plays: f the loop, o the opening played once on a fresh
+ * start, d the second of the opening where the loop takes over. */
+interface CrtHumCfg {
+  f: string;
+  o: string;
+  d: number;
+  /** SOUNDS OVER HUM: 0 clicks, 1 all; k the ALL pieces file, n its
+   * number of pieces, H how many samples apart they play. */
+  a: number;
+  k: string;
+  n: number;
+  H: number;
+}
+
+/** The audio functions the hum routine wraps, and the radio's flags. */
+interface CrtAudio {
+  audioStart(path: string, options?: PipAudioStartOptions): void;
+  audioStartVar(
+    data: Uint8Array | ArrayBuffer | string,
+    options?: PipAudioVarOptions,
+  ): void;
+  audioStop(): void;
+  streamPlaying(): 'video' | 'audio' | 'both' | undefined;
+  videoStart(path: string, options?: PipVideoOptions): void;
+  radioOn?: boolean;
+  radioKPSS?: boolean;
 }
 
 /** The main-menu tick wrapper the app leaves in memory, with the stock one. */
@@ -36,6 +70,18 @@ interface CrtPip {
   barWrap?: CrtBarWrap;
   /** Version of the routine in memory (absent on the one 1.3.0 left). */
   barVer?: number;
+  /** CRT HUM: set by the app before it starts the routine. */
+  humWant?: boolean;
+  /** CRT HUM: the current choice, read by the routine on every tick. */
+  humCfg?: CrtHumCfg;
+  /** CRT HUM: the routine's tick, its interval, its version. */
+  humTick?: () => void;
+  humI?: number;
+  humVer?: number;
+  /** CRT HUM: start again now with a new choice. */
+  humNew?: () => void;
+  /** CRT HUM: take the routine out of memory. */
+  humOff?: () => void;
 }
 
 /** `checkMode` as a property that can be replaced. */
@@ -48,3 +94,6 @@ declare function setTimeout(code: string, delay: number): number;
 
 /** Firmware global: writes `settings` to settings.json on the SD card. */
 declare function saveSettings(): void;
+
+/** Reads a 32-bit word of memory (here the sound DMA registers). */
+declare function peek32(addr: number): number;
