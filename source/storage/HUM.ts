@@ -114,8 +114,10 @@
     hw = 0,
     // lo: the radio is "on" with the tuning light only (RADIO BUTTON).
     lo = false,
-    // tb: when the tick last ran (see alive).
-    tb = 0;
+    // tb: when the tick last ran (see alive). ws: the Pip-Boy was asleep at
+    // the last tick.
+    tb = 0,
+    ws = false;
   const quiet = function (): boolean {
     return !!(
       Pip.sleeping ||
@@ -416,6 +418,18 @@
     }
     W.call(Pip, p, op);
   };
+  // The tuning light at the screen's brightness, as the firmware lights it.
+  const lite = function (): void {
+    try {
+      if (GL.LED_TUNING)
+        analogWrite(GL.LED_TUNING, Math.pow(2, Pip.brightness / 2) / 1024, {
+          soft: true,
+          freq: 200,
+        });
+    } catch (er) {
+      // (no light: the flag still lets the button turn it off)
+    }
+  };
   // RADIO BUTTON: LIGHT ONLY. Off the RADIO page, the radio button (play
   // held, with a press of the left wheel) only lights the tuning light (as
   // the firmware does, at the screen's brightness) and sets the flag, so the
@@ -428,13 +442,7 @@
     const k = GL.BTN_PLAY;
     if (a && c && c.r && Pip.mode !== 5 && GL.LED_TUNING && k && k.read()) {
       lo = true;
-      try {
-        analogWrite(GL.LED_TUNING, Math.pow(2, Pip.brightness / 2) / 1024, {
-          soft: true,
-        });
-      } catch (er) {
-        // (no light: the flag still lets the button turn it off)
-      }
+      lite();
       if (!b) R.radioOn = true;
       return;
     }
@@ -531,6 +539,13 @@
     const c = Q.humCfg;
     const t = getTime();
     tb = t;
+    // Woken with the light on alone: the firmware's wake lights the screen
+    // and its other lights but not the tuning light, so the radio counted as
+    // on with the light dark, and the first press of the button only flashed
+    // it off. Light it again once the Pip-Boy is awake.
+    const sl = !!Pip.sleeping;
+    if (ws && !sl && lo && R.radioOn) lite();
+    ws = sl;
     // Still no buffer: try again now and then (memory changes from page to
     // page), so clicks and music can be mixed over the hum once it is had.
     // Only with room to spare (a game may be short of memory) and never
@@ -561,12 +576,15 @@
     // Started (or replaced by a newer version) while the light is on alone:
     // the flag is set and the chip is off. Carry on with the light only.
     try {
-      if (R.radioOn && !(RD.readReg(2) & 1)) lo = true;
+      if (R.radioOn && !(RD.readReg(2) & 1)) {
+        lo = true;
+        lite();
+      }
     } catch (er) {
       lo = false;
     }
   }
-  Q.humVer = 23;
+  Q.humVer = 24;
   Q.humAlive = alive;
   Q.humTick = tick;
   // A new choice: the loop again at once with the new file (stopped first,
