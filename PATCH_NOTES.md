@@ -1,7 +1,25 @@
 # Patch notes
 
-Newest first. To update, copy the two files in [`sdcard/`](sdcard) over the
-old ones on the Pip-Boy's SD card. Your saved style is kept.
+Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
+ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
+
+## 1.4.0 (18 December 2026)
+
+- New, optional: `CRT HUM`, the hum of an old CRT screen, wherever you are on
+  the Pip-Boy. Copy the files in `optional-sounds/` to get it; four rows
+  appear in the app: `CRT HUM`, `HUM VOLUME` (1 to 5), `HUM PITCH` (original,
+  lower, higher) and `SOUNDS OVER HUM`.
+- `SOUNDS OVER HUM: CLICKS` plays the Pip-Boy's clicks over the hum and stops
+  it for any other sound. `ALL SOUNDS` also keeps it going, quieter, under
+  other apps' sounds and music, mixed in so that the other sound is never
+  delayed. A game that mixes its own effects over its music gets the sound to
+  itself.
+- The hum stops for a video with sound, the FM radio, the RADIO page and
+  sleep. Like the line over the bars it lives in memory: open the app once
+  after switching on.
+- The hum's code is a new file, `USER/CRTLINE/HUM.js`. It costs about 800
+  blocks of memory while the hum is on, and nothing while it is off.
+- The hum was made with ElevenLabs (elevenlabs.io).
 
 ## 1.3.3 (16 December 2026)
 

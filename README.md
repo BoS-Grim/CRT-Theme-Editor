@@ -13,12 +13,12 @@ passes over. On a theme whose main colour is already at full brightness, that
 can only make the line whiter. This app brightens the line along your theme's
 own colour instead.
 
-| Style               | What the line does                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| ORIGINAL            | The stock line.                                                                                                |
-| PURE COLOUR         | The whole picture is 15% dimmer, and the line lifts it back to full. Subtle.                                   |
-| BRIGHT ROWS         | Stock brightness. Inside the line the dim rows rise to full, so the line is about a third brighter.            |
-| BALANCED            | Stock brightness. Inside the line the dim rows rise halfway and every dark and middle shade goes up one step.  |
+| Style       | What the line does                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------- |
+| ORIGINAL    | The stock line.                                                                                               |
+| PURE COLOUR | The whole picture is 15% dimmer, and the line lifts it back to full. Subtle.                                  |
+| BRIGHT ROWS | Stock brightness. Inside the line the dim rows rise to full, so the line is about a third brighter.           |
+| BALANCED    | Stock brightness. Inside the line the dim rows rise halfway and every dark and middle shade goes up one step. |
 
 `GLOW ON BLACK` adds a faint glow of the theme colour to the black background
 inside the line (off, low or high).
@@ -28,19 +28,29 @@ Pip-Boy's top bar (the tabs) and bottom bar (the date and battery) as well.
 On a stock Pip-Boy the line stops at both. See
 [below](#line-over-the-top-and-bottom-bars) for how long it stays on.
 
+`CRT HUM` (new in 1.4.0, optional) plays the hum of an old CRT screen
+wherever you are on the Pip-Boy. See [below](#crt-hum).
+
 ## Install
 
-Copy the two files in [`sdcard/`](sdcard) to the same places on the Pip-Boy's
-SD card:
+Copy the three files in [`sdcard/`](sdcard) to the same places on the
+Pip-Boy's SD card:
 
 | File in this repository       | Goes to on the SD card |
 | ----------------------------- | ---------------------- |
 | `sdcard/USER/crtline.js`      | `USER/crtline.js`      |
+| `sdcard/USER/CRTLINE/HUM.js`  | `USER/CRTLINE/HUM.js`  |
 | `sdcard/APPINFO/crtline.info` | `APPINFO/crtline.info` |
 
 You can do that with the card in a card reader, or over USB with the file
 manager on [pip-boy.com](https://www.pip-boy.com/3000-mk-v/file-manager). The
 app then appears as **CRT Theme Editor** under INV > APPS.
+
+**The hum (optional, 3.4 MB).** To add `CRT HUM`, also copy the 45 files in
+[`optional-sounds/USER/CRTLINE/`](optional-sounds/USER/CRTLINE) into
+`USER/CRTLINE/` on the card. Without them the app works as before and its
+hum rows stay hidden. The `CHK` files (1.8 MB) are only needed for
+`SOUNDS OVER HUM: ALL SOUNDS`; without them that choice works like `CLICKS`.
 
 ## Using it
 
@@ -95,6 +105,43 @@ height.
 - To turn it off, set it to `OFF` and choose `SAVE AND EXIT`, or switch the
   Pip-Boy off and do not open the app.
 
+## CRT hum
+
+New in 1.4.0, with the optional files installed. Four more rows appear in the
+app:
+
+| Row               | Values                                                            |
+| ----------------- | ----------------------------------------------------------------- |
+| `CRT HUM`         | `ON` or `OFF`                                                     |
+| `HUM VOLUME`      | 1 to 5, each step 6 dB (the Pip-Boy has one volume for all sound) |
+| `HUM PITCH`       | `ORIGINAL`, `LOWER` or `HIGHER`                                   |
+| `SOUNDS OVER HUM` | `CLICKS` or `ALL SOUNDS`                                          |
+
+- When the hum starts it plays the recording's opening (a start-up and a
+  click) once, then loops the steady hum. A change in the app is heard at
+  once.
+- `CLICKS`: the Pip-Boy's clicks play over the hum (a tab's longer click may
+  stop it for a moment when memory is short). Any other sound (an app's
+  music, a video with sound) stops it, and it comes back 2.5 s after that
+  sound ends (0.6 s after a click).
+- `ALL SOUNDS`: the hum also carries on under other apps' sounds and music,
+  6 dB quieter. It is mixed in a quarter of a second at a time, each piece
+  placed exactly where it is due and only where it fits, so the other sound
+  is never delayed.
+- A game that mixes its own effects over its music (Nuka Pour on
+  `MUSIC + EFFECTS`) gets the sound to itself once it starts doing so, until
+  its sound stops. Running both at once cost Nuka Pour a quarter of its frame
+  rate and most of its effects.
+- Silent for a video with sound, while the FM radio or the radio's clips
+  play, on the RADIO page and in sleep.
+- **It lives in memory, like the line over the bars.** Open CRT Theme Editor
+  once after switching the Pip-Boy on and it starts again.
+- Memory: about 800 blocks while it is on, about half of that a sound buffer
+  it keeps so that clicks and game music can be mixed over it even when
+  memory is broken up. Its code is its own file, `USER/CRTLINE/HUM.js`, so the
+  app needs about 1,800 blocks at most to open.
+- The hum was made with ElevenLabs ([elevenlabs.io](https://elevenlabs.io)).
+
 ## Going back to the stock line
 
 Save `ORIGINAL` in the app, or choose `Set to default` in the Pip-Boy's own
@@ -109,7 +156,7 @@ rewrites those tables (`Pip.setPalette`) and stores them in the OS settings
 (`settings.palette` in `settings.json`), the same place the built-in colour menu
 stores its palette. Nothing else on the Pip-Boy is changed.
 
-It also keeps your choice of style and glow in `USER/CRTLINE/SET.JSON`.
+It also keeps your choices in `USER/CRTLINE/SET.JSON`.
 
 Since 1.2.0 the menu is drawn on the firmware's own content buffer (`bC`) and
 sent with the firmware's own `bC.flip()`, 20 times a second as the Pip-Boy's
@@ -120,12 +167,13 @@ shows the new colours. (Thanks to Darrian for the review that led to this.)
 
 ## Tested
 
-On a Pip-Boy 3000 Mk V with firmware 1.35: the app opens from INV > APPS,
-changes show at once, both wheels move between the rows, `SAVE AND EXIT` stores
-the style, and a saved style is still in force after a restart. An unsaved
-style is undone by `EXIT WITHOUT SAVING` and by the call the Pip-Boy makes when
-you leave with the mode dial. The power button and sleep close the app through
-the same code; those two have been tested in a simulator only.
+On a Pip-Boy 3000 Mk V with firmware 2.04 (Espruino 2v29.402): the app opens
+from INV > APPS, changes show at once, both wheels move between the rows,
+`SAVE AND EXIT` stores the style, and a saved style is still in force after a
+restart. An unsaved style is undone by `EXIT WITHOUT SAVING` and by the call
+the Pip-Boy makes when you leave with the mode dial. The power button and
+sleep close the app through the same code; those two have been tested in a
+simulator only.
 
 Version 1.2.0, measured on the same unit: while the app is open the content is
 sent 20 times a second by the app and not at all by the firmware, the header
@@ -141,7 +189,7 @@ updates a second. Turning it off puts the firmware's own function back, and
 memory at the apps list is the same after opening and closing the app three
 times. How it looks was checked by eye on the real screen: the line crosses
 both bars and the black rows beside them, and nothing stays lit afterwards.
-It has not been tested through sleep, or on firmware other than 1.35.
+It has not been tested through sleep, or on firmware other than 2.04.
 
 Version 1.3.2: during a whole sweep of the line nothing extra is sent on
 STAT, MAP, INV > AID, INV > ID, DATA > STATS or DATA > FEEDS, and on INV > APPS
@@ -153,11 +201,23 @@ Version 1.3.3: with the setting on, free memory after leaving INV > APPS is
 seconds the bars are sent 52 to 64 times on INV > APPS and APPAREL and not at
 all on INV > AID.
 
+Version 1.4.0, on the same unit with `CRT HUM` on: in INV > APPS, 10 of 10
+scroll and dial clicks were mixed over the hum without stopping it. Under a
+3-second sound effect played twice, 15 pieces of hum went in each time, every
+one inside what was queued, and the effect finished within 0.05 s of its time
+without the hum. Behind Zion Trail's music the hum kept going (32 pieces in
+9 s). In Nuka Pour on `MUSIC + EFFECTS` the hum played under the title music
+and stepped aside once pouring started; the game kept 14 frames a second and
+every effect (19 to 20 in 5 s). Opening the app from INV > APPS and starting
+the hum took at most about 1,800 blocks of memory. Where the firmware's 44
+videos list their sound was read from the card; how the app finds it was
+tested in a simulator against that layout, with 230 checks in all.
+
 ## Patch notes
 
-Current version: **1.3.3**. The moving line can cross the Pip-Boy's top and
-bottom bars too (a setting), on the screens where the bars are not drawn over
-by video or pictures. Every version's changes are in
+Current version: **1.4.0**. An optional CRT hum that plays wherever you are on
+the Pip-Boy, with its volume, pitch and which sounds play over it as settings.
+Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).
 
 ## Source
@@ -165,10 +225,17 @@ by video or pictures. Every version's changes are in
 [`source/`](source) holds the TypeScript source in the layout of the community
 repository,
 [CodyTolene/pip-boy-3000-mk-v-apps](https://github.com/CodyTolene/pip-boy-3000-mk-v-apps).
-`sdcard/USER/crtline.js` is the file that repository's build makes from it.
+`sdcard/USER/crtline.js` and `sdcard/USER/CRTLINE/HUM.js` are the files that
+repository's build makes from `APP.ts` and `HUM.ts`. The optional files its
+`metadata.json` lists under `optional/` are the ones in
+[`optional-sounds/USER/CRTLINE/`](optional-sounds/USER/CRTLINE).
+[`tools/`](tools) has the script that builds the hum in pieces.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+The app is MIT. See [LICENSE](LICENSE). The hum's sound files in
+`optional-sounds/` were made with ElevenLabs and are credited to
+elevenlabs.io, as ElevenLabs asks; they keep ElevenLabs' terms and are not
+covered by the MIT License.
 
 Written with Claude's help. Not affiliated with Bethesda or The Wand Company.
