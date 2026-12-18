@@ -82,3 +82,14 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   the app starts; it costs about 800 blocks while on, about half of that a
   sound buffer it keeps so that clicks and game music can be mixed over it
   even when memory is broken up.
+
+1.4.1
+- Fix: with CRT HUM on, every click and every other sound could stop the
+  hum instead of playing over it, until the Pip-Boy was switched off. To mix
+  sound over the hum the routine keeps one 4.6 KB buffer, taken when the hum
+  starts (when the app is opened after switching on). If memory was too
+  broken up for it at that moment, it never got one. Now, when that happens,
+  memory is tidied once (E.defrag, about 3 s, while the app is open) and the
+  buffer is taken then; without that, the routine tries again every 5 s
+  while at least 1,500 blocks are free.
+- Opening 1.4.1 replaces the hum routine 1.4.0 left in memory.
