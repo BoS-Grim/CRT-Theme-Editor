@@ -3,6 +3,32 @@
 Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
 ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
 
+## 1.6.0 (18 December 2026)
+
+- `LINE COLOUR`: give the scan line a colour of its own. `CUSTOM` shows
+  `LINE RED`, `LINE GREEN` and `LINE BLUE` (0 to 255 in 16 steps, starting at
+  the theme's colour); black and white are allowed. Saved with
+  `SAVE AND EXIT`.
+- `FREE MEMORY AND EXIT` (last row): leave without saving and take the line
+  over the bars and the hum out of memory until the app is opened again.
+- Safety: the app's own part of the menu tick and of the sound and radio
+  functions it stands in for now catches its errors, so it can never stop the
+  Pip-Boy's menu, sound or radio. After repeated errors it takes itself out
+  and the app says so the next time it opens.
+- The radio's functions are only replaced with `RADIO BUTTON: LIGHT ONLY`.
+- The hum gives back its sound buffer when memory runs short (under 1,200
+  blocks free) and takes it again only with plenty (over 2,000).
+- Turning a `LINE` colour row fast no longer lags or goes on changing after
+  the wheel stops: the colour is applied about ten times a second.
+- Clicking fast no longer pushes the hum back: a click that arrives while the
+  last one is still sounding, or that would not fit over what is queued, is
+  skipped and the hum plays on.
+- With the tuning light on alone, turning `CRT HUM` off or
+  `FREE MEMORY AND EXIT` turns the light off properly instead of leaving the
+  Pip-Boy to switch the real FM radio on.
+- Copy `USER/crtline.js`, `USER/CRTLINE/HUM.js` and `APPINFO/crtline.info`
+  over the old ones, then open the app once.
+
 ## 1.5.2 (18 December 2026)
 
 - Fix: with `RADIO BUTTON: LIGHT ONLY`, the tuning light stayed dark after

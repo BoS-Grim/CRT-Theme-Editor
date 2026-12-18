@@ -23,6 +23,18 @@ own colour instead.
 `GLOW ON BLACK` adds a faint glow of the theme colour to the black background
 inside the line (off, low or high).
 
+`LINE COLOUR` (new in 1.6.0) gives the line a colour of its own, like the
+Pip-Boy's own Display color menu does for the screen. Press it to switch from
+`THEME` to `CUSTOM`: three rows appear, `LINE RED`, `LINE GREEN` and
+`LINE BLUE`, starting at your theme's colour. Press one, turn either wheel
+(0 to 255 in 16 steps), and press again when done; the line changes as you
+turn. Black is allowed (the line becomes a dark band) and so is white. Inside
+the line the picture moves 60% of the way to your colour; outside it nothing
+changes. Choosing a colour in the Pip-Boy's own Display color menu sets the
+line back to normal until you open this app again, as with the styles.
+
+![LINE COLOUR set to CUSTOM, with the red, green and blue rows](screenshot-colour.png)
+
 `LINE OVER TOP AND BOTTOM BARS` (new in 1.3.0) carries the line across the
 Pip-Boy's top bar (the tabs) and bottom bar (the date and battery) as well.
 On a stock Pip-Boy the line stops at both. See
@@ -66,6 +78,14 @@ Changes show at once. `SAVE AND EXIT` keeps the style: the Pip-Boy loads it
 every time it starts. `EXIT WITHOUT SAVING` puts back what was saved before,
 and so does leaving the app any other way (the mode dial, the power button,
 sleep): a style you only tried never stays on screen.
+
+`FREE MEMORY AND EXIT` (new in 1.6.0, the last row) leaves like
+`EXIT WITHOUT SAVING` and also takes the line over the bars and the hum out of
+memory, giving back about 1,100 blocks for a big game (measured: 3,444 free at
+the menu before, 4,535 after). Nothing you saved changes, and your style and
+line colour stay on screen (the Pip-Boy keeps those itself, at no cost in
+memory). Open the app again (or switch the Pip-Boy off and on and open it) and
+the line over the bars and the hum come back.
 
 ## Where it applies
 
@@ -168,6 +188,9 @@ app (`RADIO BUTTON` since 1.5.0):
   turn the radio off: the hum is back within about 3 seconds. With
   `RADIO BUTTON: LIGHT ONLY`, pressing it again lights only the tuning light
   and the hum keeps playing.
+- **After `FREE MEMORY AND EXIT`** the radio button works as on a stock
+  Pip-Boy until you open the app again: it turns the real FM radio on, and
+  the hum (once back) waits for it. Press it off once.
 - **The Pip-Boy was switched off.** Sleep keeps the hum: it is silent while
   the Pip-Boy sleeps and comes back after it wakes. Switching the Pip-Boy
   fully off (the power-off animation plays) clears the hum from memory, the
@@ -200,7 +223,8 @@ shows the new colours. (Thanks to Darrian for the review that led to this.)
 ## Memory and other apps
 
 The line over the bars and the hum stay in memory after you exit the app
-(about 70 and 800 blocks), so that they work on every screen. Other apps that
+(about 1,100 blocks together in 1.6.0, the hum's sound buffer about 360 of
+them), so that they work on every screen. Other apps that
 keep running in the background do the same, for example the light effects of
 HAMCo LED (about 1,300 blocks). They all share the memory that games need:
 with the hum and HAMCo LED both loaded, about 1,600 blocks were left at the
@@ -208,10 +232,43 @@ apps list, too little for the bigger games, and in that test the Pip-Boy's
 own menu stopped working (the top and bottom bars went missing and turning
 the dial did nothing).
 
+Since 1.6.0 the hum gives back its sound buffer (about 360 blocks) by itself
+when memory runs short (under 1,200 blocks free), and takes it again only when
+there is plenty (over 2,000). Until then sounds stop the hum instead of
+playing over it. Before a big game, `FREE MEMORY AND EXIT` takes all of this
+app's share out of memory at once.
+
 If a game will not start or the menus act up, switch the Pip-Boy fully off
 (the power-off animation plays) and on again, then open CRT Theme Editor once
-to bring the line and the hum back. Setting `CRT HUM` to `OFF` frees most of
-this app's share for a big game.
+to bring the line and the hum back.
+
+## Rules this app bends
+
+The community repository's guide for Mk V apps
+([`AGENTS.md`](https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/blob/main/AGENTS.md))
+asks apps not to replace the Pip-Boy's own functions and not to keep running
+after they exit. The line over the bars and the hum can't work any other way:
+the Pip-Boy has no other way to add something to its own menus or to notice
+when a sound plays, and the only other way to keep running is a start-up
+script in the Pip-Boy's internal memory, which this app does not touch. So
+it bends those two rules, and since 1.6.0 it keeps the bending as small and
+as safe as it can:
+
+- **What it replaces, and only when needed.** `LINE OVER TOP AND BOTTOM BARS`
+  wraps the menu's 50 ms tick (`checkMode`). `CRT HUM` wraps five sound and
+  video functions (`Pip.audioStart`, `audioStartVar`, `audioStop`,
+  `streamPlaying`, `videoStart`), and with `RADIO BUTTON: LIGHT ONLY` (only
+  then) three of the radio's (`rd.enable`, `isOn`, `seek`).
+- **The Pip-Boy's own function always runs.** Each wrapper calls the original
+  as if the app were not there, and an error from the original reaches its
+  caller unchanged. An error in the app's own part is caught: the line over
+  the bars takes itself out after three failed sends in a row, the hum after
+  three errors within 10 seconds, and everything they replaced is put back.
+  The next time you open the app it says so (`HUM STOPPED AFTER AN ERROR`).
+- **Undo.** Turning a feature `OFF`, `FREE MEMORY AND EXIT`, or switching the
+  Pip-Boy fully off puts every original function back (only if nothing else
+  has wrapped it since, so another app's wrapper is never undone).
+- **Memory.** See [above](#memory-and-other-apps).
 
 ## Tested
 
@@ -290,10 +347,30 @@ powered off and on; the hum kept playing, the tuning light came back on with
 the screen, and one press turned it off (checked by hand). 277 checks in the
 simulator.
 
+Version 1.6.0, on the same unit: opening the app replaced the running
+routines with the new ones (hum version 26, bars version 6) and left the saved
+choice and the stored colours untouched. `FREE MEMORY AND EXIT` took both
+routines out and put every stock function back: 3,444 blocks free at the menu
+before, 4,535 after. With the light on alone it first turned the radio off
+properly; the first build did not, and the menu then switched the real FM
+radio on, which is how that case was found. A send of the bars routine made to
+fail on purpose was caught three times, the routine took itself out, and the
+menu's tick ran on. `LINE COLOUR`: a custom colour set and changed on the
+device; black and white in the simulator. The hum giving back its buffer when memory runs short was
+tested in the simulator only (346 checks in all).
+
+Version 1.6.0, checked by hand on the same unit: turning a colour row fast
+(smooth, and it stops when the wheel stops), black and white lines, a saved
+colour still there after switching off and on, `THEME` again; the hum under
+the menus with fast clicking and under Nuka Pour's music; `LIGHT ONLY`
+through sleep; `FREE MEMORY AND EXIT` (the line over the bars and the hum
+gone, a big game started, both back when the app was opened again); and with
+the light on alone, `CRT HUM` off and on and `SAVE AND EXIT`.
+
 ## Patch notes
 
-Current version: **1.5.2**. A fix for `RADIO BUTTON: LIGHT ONLY`: after
-powering the Pip-Boy off and on with the light on, the light comes back on.
+Current version: **1.6.0**: `LINE COLOUR`, `FREE MEMORY AND EXIT`, and safety
+catches so the app can never break the Pip-Boy's own menu, sound or radio.
 Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).
 
