@@ -104,7 +104,8 @@
     fd = 0,
     fj = 0,
     fe = false,
-    hb: Uint8Array | undefined = undefined;
+    hb: Uint8Array | undefined = undefined,
+    hw = 0;
   const quiet = function (): boolean {
     return !!(Pip.sleeping || R.radioOn || R.radioKPSS || Pip.mode === 5);
   };
@@ -432,6 +433,18 @@
   const tick = function (): void {
     const c = Q.humCfg;
     const t = getTime();
+    // Still no buffer: try again now and then (memory changes from page to
+    // page), so clicks and music can be mixed over the hum once it is had.
+    // Only with room to spare (a game may be short of memory) and never
+    // with a collection (process.memory(false) does none).
+    if (!hb && t > hw) {
+      hw = t + 5;
+      try {
+        if (process.memory(false).free > 1500) hold();
+      } catch (er) {
+        hb = undefined;
+      }
+    }
     // (not while ALL's pieces still run on after a sound)
     if (c && !F && free(t, c) && !m) {
       if (o) open(c, t);
@@ -443,7 +456,7 @@
   R.audioStop = wO;
   R.streamPlaying = wS;
   R.videoStart = wW;
-  Q.humVer = 16;
+  Q.humVer = 17;
   Q.humTick = tick;
   // A new choice: the loop again at once with the new file (stopped first,
   // so it does not wait behind the old one). Someone else's sound is never
@@ -479,6 +492,20 @@
     delete Q.humOff;
     delete Q.humVer;
   };
+  // The buffer is taken now, inside the app. In 1.4.0, when memory was too
+  // broken up for one 4620-byte piece here, nothing could be mixed over the
+  // hum (every click and every game sound stopped it) until the Pip-Boy was
+  // switched off. Memory is now tidied once (E.defrag: about 3 s, done only
+  // when needed, and it never moves a block already in one piece) and the
+  // buffer tried again.
   hold();
+  if (!hb && E.defrag) {
+    try {
+      E.defrag();
+    } catch (er) {
+      // (without it, tick() keeps trying)
+    }
+    hold();
+  }
   Q.humI = setInterval(tick, 100);
 })();

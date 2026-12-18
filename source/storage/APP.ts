@@ -89,7 +89,7 @@
   // The hum routine's version, as HUM.ts sets it in Pip.humVer (it runs in
   // the global scope, so it cannot read this). A routine of another version
   // is replaced when the app opens.
-  const HUM_VER = 16;
+  const HUM_VER = 17;
 
   // The routine behind LINE OVER TOP AND BOTTOM BARS. It has to outlive this
   // app, so it is started from a string: a string timer runs in the global
