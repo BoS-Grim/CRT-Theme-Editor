@@ -141,8 +141,9 @@ app (`RADIO BUTTON` since 1.5.0):
   (play held with a press of the left wheel) only lights the tuning light.
   The FM radio stays off and silent, its on and off clicks are skipped, and
   the hum keeps playing. The tune buttons do nothing while the light is on
-  alone, and it stays that way through powering the Pip-Boy off and on (since
-  1.5.1). Press the radio button again to turn the light off. On the RADIO
+  alone, and it stays that way through powering the Pip-Boy off and on: the
+  light comes back on with the screen and the hum plays on (since 1.5.2).
+  Press the radio button again to turn the light off. On the RADIO
   page the radio works as normal, and an alarm set to the radio still plays
   it. `RADIO` (the default) leaves the button as it was: the radio plays and
   the hum waits for it.
@@ -268,10 +269,15 @@ light on alone (radio flag set, chip off), 1.5.0 kept the hum quiet; 1.5.1,
 opened then, played it, and the firmware's power-off step (radio off, flag
 kept) left the light only and the hum playing (274 checks in the simulator).
 
+Version 1.5.2, on the same unit: with the light on alone, the Pip-Boy was
+powered off and on; the hum kept playing, the tuning light came back on with
+the screen, and one press turned it off (checked by hand). 277 checks in the
+simulator.
+
 ## Patch notes
 
-Current version: **1.5.1**. A fix for `RADIO BUTTON: LIGHT ONLY`: after
-powering the Pip-Boy off and on with the light on, the hum now plays on.
+Current version: **1.5.2**. A fix for `RADIO BUTTON: LIGHT ONLY`: after
+powering the Pip-Boy off and on with the light on, the light comes back on.
 Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).
 

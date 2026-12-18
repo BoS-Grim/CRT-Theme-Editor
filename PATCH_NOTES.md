@@ -3,6 +3,14 @@
 Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
 ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
 
+## 1.5.2 (18 December 2026)
+
+- Fix: with `RADIO BUTTON: LIGHT ONLY`, the tuning light stayed dark after
+  powering the Pip-Boy off and on, so the first press only flashed it off.
+  It now comes back on with the screen.
+- Copy `USER/crtline.js`, `USER/CRTLINE/HUM.js` and `APPINFO/crtline.info`
+  over the old ones, then open the app once.
+
 ## 1.5.1 (18 December 2026)
 
 - Fix: with `RADIO BUTTON: LIGHT ONLY`, powering the Pip-Boy off and on with
