@@ -3,6 +3,18 @@
 Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
 ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
 
+## 1.4.1 (18 December 2026)
+
+- Fix: with `CRT HUM` on, clicks and other sounds could stop the hum instead
+  of playing over it, until the Pip-Boy was switched off. The hum keeps a
+  4.6 KB buffer for mixing, taken when it starts; if memory was too broken up
+  at that moment it never got one. Now the app tidies memory once when that
+  happens (about 3 seconds in which the app does not respond), and the hum
+  also tries again every 5 seconds when there is room.
+- Copy `USER/crtline.js`, `USER/CRTLINE/HUM.js` and `APPINFO/crtline.info`
+  over the old ones, then open the app once: it replaces the 1.4.0 hum in
+  memory.
+
 ## 1.4.0 (18 December 2026)
 
 - New, optional: `CRT HUM`, the hum of an old CRT screen, wherever you are on

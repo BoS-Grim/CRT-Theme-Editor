@@ -140,8 +140,11 @@ app:
   once after switching the Pip-Boy on and it starts again.
 - Memory: about 800 blocks while it is on, about half of that a sound buffer
   it keeps so that clicks and game music can be mixed over it even when
-  memory is broken up. Its code is its own file, `USER/CRTLINE/HUM.js`, so the
-  app needs about 1,800 blocks at most to open.
+  memory is broken up. It takes that buffer when it starts; if memory is
+  already too broken up then, the app tidies it once first (since 1.4.1:
+  about 3 seconds in which the app does not respond). Its code is its own
+  file, `USER/CRTLINE/HUM.js`, so the app needs about 1,800 blocks at most to
+  open.
 - The hum was made with ElevenLabs ([elevenlabs.io](https://elevenlabs.io)).
 
 ## Going back to the stock line
@@ -215,10 +218,20 @@ the hum took at most about 1,800 blocks of memory. Where the firmware's 44
 videos list their sound was read from the card; how the app finds it was
 tested in a simulator against that layout, with 230 checks in all.
 
+Version 1.4.1, on the same unit: after a session of tests had broken memory
+up, the 1.4.0 hum had no buffer and every scroll click stopped it (the stream
+was empty 0.6 s after a click), and no 4,620-byte block was free in one
+piece. Tidying memory with `E.defrag()` took 3.1 s at INV > APPS and left a
+6,000-byte block free; the hum took its buffer at the next click and mixed
+every click after that. Opening 1.4.1 replaced the 1.4.0 routine, and two
+clicks in a row then played over the hum without stopping it. That the
+routine tidies memory itself when its buffer is missing at the start was
+tested in the simulator (237 checks), not yet on the device.
+
 ## Patch notes
 
-Current version: **1.4.0**. An optional CRT hum that plays wherever you are on
-the Pip-Boy, with its volume, pitch and which sounds play over it as settings.
+Current version: **1.4.1**. A fix for the CRT hum: if memory was broken up when
+it started, every sound stopped the hum instead of playing over it.
 Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).
 
