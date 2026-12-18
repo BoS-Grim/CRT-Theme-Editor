@@ -43,6 +43,12 @@ On a stock Pip-Boy the line stops at both. See
 `CRT HUM` (new in 1.4.0, optional) plays the hum of an old CRT screen
 wherever you are on the Pip-Boy. See [below](#crt-hum).
 
+> **Playing a big game?** The hum and the line over the bars stay loaded after
+> you exit the app and use about 1,100 blocks of memory, which leaves less for
+> games. To keep them light, use `SOUNDS OVER HUM: CLICKS`, and set
+> `CRT HUM: OFF` or use `FREE MEMORY AND EXIT` before a big game. Measured
+> numbers per game: [Speed and memory in games](#speed-and-memory-in-games).
+
 ## Install
 
 Copy the three files in [`sdcard/`](sdcard) to the same places on the
@@ -171,7 +177,8 @@ app (`RADIO BUTTON` since 1.5.0):
   found), the hum starts it again at the next sound or when the app opens
   (since 1.5.0).
 - **It lives in memory, like the line over the bars.** Open CRT Theme Editor
-  once after switching the Pip-Boy on and it starts again.
+  once after switching the Pip-Boy on and it starts again. What that costs
+  in games: [Speed and memory in games](#speed-and-memory-in-games).
 - Memory: about 800 blocks while it is on, about half of that a sound buffer
   it keeps so that clicks and game music can be mixed over it even when
   memory is broken up. It takes that buffer when it starts; if memory is
