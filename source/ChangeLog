@@ -155,3 +155,12 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
 - The hum leaving for good (CRT HUM off, FREE MEMORY AND EXIT, or after
   errors) with the tuning light on alone turns the radio off properly; the
   menu would otherwise switch the real FM radio on.
+
+1.6.1
+
+- Switching the hum on (CRT HUM: ON, or opening the app after switching the
+  Pip-Boy on) no longer tidies memory (E.defrag) when memory is too broken up
+  for the hum's sound buffer (hum version 27). On the device the tidy-up could
+  move the very code that was running; the error that followed stopped every
+  timer and watch, and the Pip-Boy froze until it was switched off. The buffer
+  is now only tried again every 5 seconds, as before.
