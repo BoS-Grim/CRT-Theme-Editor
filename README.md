@@ -159,6 +159,19 @@ app (`RADIO BUTTON` since 1.5.0):
   open.
 - The hum was made with ElevenLabs ([elevenlabs.io](https://elevenlabs.io)).
 
+### If the hum is quiet
+
+- **The FM radio is on.** The hum waits while the real radio is on (the
+  tuning light is lit and the radio plays). Press the radio button once to
+  turn the radio off: the hum is back within about 3 seconds. With
+  `RADIO BUTTON: LIGHT ONLY`, pressing it again lights only the tuning light
+  and the hum keeps playing.
+- **The Pip-Boy was switched off.** Sleep keeps the hum: it is silent while
+  the Pip-Boy sleeps and comes back after it wakes. Switching the Pip-Boy
+  fully off (the power-off animation plays) clears the hum from memory, the
+  same as the line over the bars: open CRT Theme Editor once after switching
+  it on again and both start again, with your saved settings.
+
 ## Going back to the stock line
 
 Save `ORIGINAL` in the app, or choose `Set to default` in the Pip-Boy's own
