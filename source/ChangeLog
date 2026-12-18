@@ -57,3 +57,28 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   blocks with 26 apps installed, enough to make a large game run out of
   memory. The routine now leaves a mark on the page instead and keeps nothing.
 - A routine left in memory by 1.3.2 is replaced when the app is opened.
+
+1.4.0
+- New, optional: CRT HUM, a CRT hum that plays wherever you are on the
+  Pip-Boy while nothing else makes a sound. Its rows appear when the hum
+  files are on the card: CRT HUM (on or off), HUM VOLUME (1 to 5, each step
+  6 dB, since the Pip-Boy has one volume for every sound), HUM PITCH
+  (ORIGINAL, LOWER, HIGHER) and SOUNDS OVER HUM. When it starts it plays the
+  recording's opening (a start-up and a click) once, then loops the steady
+  hum. The sound was made with ElevenLabs (elevenlabs.io).
+- SOUNDS OVER HUM: CLICKS plays the Pip-Boy's clicks over the hum; any other
+  sound stops it, and it comes back 2.5 s after that sound ends (0.6 s after
+  a click). ALL SOUNDS also keeps it going, 6 dB quieter, under other 16 kHz
+  sounds and music, from the optional CHK files: it is mixed in a quarter of
+  a second at a time, each piece placed to within 16 samples of where it is
+  due and only where it fits, so it never delays the other sound. A game
+  that mixes its own effects over its music (Nuka Pour on MUSIC + EFFECTS)
+  gets the sound to itself once it starts doing so: running two mixers at
+  once cost it a quarter of its frame rate and most of its effects.
+- The hum stops for a video with sound and while the FM radio or the radio's
+  clips play, on the RADIO page and in sleep.
+- Like LINE OVER TOP AND BOTTOM BARS it lives in memory: open the app once
+  after switching on. Its code is its own file, USER/CRTLINE/HUM.js, which
+  the app starts; it costs about 800 blocks while on, about half of that a
+  sound buffer it keeps so that clicks and game music can be mixed over it
+  even when memory is broken up.

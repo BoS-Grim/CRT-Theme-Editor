@@ -2,8 +2,8 @@
   "id": "crtline",
   "name": "CRT Theme Editor",
   "author": "@BoS-Grim",
-  "version": "1.3.3",
-  "description": "Choose how the moving scan line looks: the original, or three styles that brighten along your theme colour instead of turning white, with an optional glow on black. Can also carry the line over the top and bottom bars.",
+  "version": "1.4.0",
+  "description": "Choose how the moving scan line looks: the original, or three styles that brighten along your theme colour instead of turning white, with an optional glow on black. Can also carry the line over the top and bottom bars, and play a CRT hum.",
   "icon": "storage/CRTLINE.png",
   "previews": [],
   "tags": "system,tool",
@@ -13,7 +13,192 @@
     {
       "name": "USER/crtline.js",
       "url": "storage/APP.ts"
+    },
+    {
+      "name": "USER/CRTLINE/HUM.js",
+      "url": "storage/HUM.ts"
     }
   ],
-  "storageOptional": []
+  "storageOptional": [
+    {
+      "name": "USER/CRTLINE/OPEN11.wav",
+      "url": "optional/OPEN11.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM11.wav",
+      "url": "optional/HUM11.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN12.wav",
+      "url": "optional/OPEN12.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM12.wav",
+      "url": "optional/HUM12.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN13.wav",
+      "url": "optional/OPEN13.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM13.wav",
+      "url": "optional/HUM13.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN14.wav",
+      "url": "optional/OPEN14.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM14.wav",
+      "url": "optional/HUM14.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN15.wav",
+      "url": "optional/OPEN15.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM15.wav",
+      "url": "optional/HUM15.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN21.wav",
+      "url": "optional/OPEN21.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM21.wav",
+      "url": "optional/HUM21.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN22.wav",
+      "url": "optional/OPEN22.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM22.wav",
+      "url": "optional/HUM22.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN23.wav",
+      "url": "optional/OPEN23.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM23.wav",
+      "url": "optional/HUM23.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN24.wav",
+      "url": "optional/OPEN24.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM24.wav",
+      "url": "optional/HUM24.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN25.wav",
+      "url": "optional/OPEN25.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM25.wav",
+      "url": "optional/HUM25.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN31.wav",
+      "url": "optional/OPEN31.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM31.wav",
+      "url": "optional/HUM31.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN32.wav",
+      "url": "optional/OPEN32.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM32.wav",
+      "url": "optional/HUM32.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN33.wav",
+      "url": "optional/OPEN33.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM33.wav",
+      "url": "optional/HUM33.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN34.wav",
+      "url": "optional/OPEN34.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM34.wav",
+      "url": "optional/HUM34.wav"
+    },
+    {
+      "name": "USER/CRTLINE/OPEN35.wav",
+      "url": "optional/OPEN35.wav"
+    },
+    {
+      "name": "USER/CRTLINE/HUM35.wav",
+      "url": "optional/HUM35.wav"
+    },
+    {
+      "name": "USER/CRTLINE/CHK11.bin",
+      "url": "optional/CHK11.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK12.bin",
+      "url": "optional/CHK12.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK13.bin",
+      "url": "optional/CHK13.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK14.bin",
+      "url": "optional/CHK14.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK15.bin",
+      "url": "optional/CHK15.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK21.bin",
+      "url": "optional/CHK21.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK22.bin",
+      "url": "optional/CHK22.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK23.bin",
+      "url": "optional/CHK23.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK24.bin",
+      "url": "optional/CHK24.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK25.bin",
+      "url": "optional/CHK25.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK31.bin",
+      "url": "optional/CHK31.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK32.bin",
+      "url": "optional/CHK32.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK33.bin",
+      "url": "optional/CHK33.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK34.bin",
+      "url": "optional/CHK34.bin"
+    },
+    {
+      "name": "USER/CRTLINE/CHK35.bin",
+      "url": "optional/CHK35.bin"
+    }
+  ]
 }
