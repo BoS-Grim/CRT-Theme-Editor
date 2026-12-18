@@ -117,3 +117,11 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   was pressed off and on. The light only now carries on through it.
 - Opening 1.5.1 replaces the 1.5.0 routine; started with the flag set and
   the chip off, it carries on with the light only.
+
+1.5.2
+- Fix: after powering the Pip-Boy off and on with RADIO BUTTON: LIGHT ONLY
+  on, the tuning light stayed dark (the firmware's wake lights the screen
+  and its other lights but not the tuning light) while the radio still
+  counted as on, so the first press of the button only flashed it off and a
+  second press was needed. The hum routine now lights it again once the
+  Pip-Boy is awake, and when it starts with the light on alone.
