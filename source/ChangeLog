@@ -125,3 +125,33 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   counted as on, so the first press of the button only flashed it off and a
   second press was needed. The hum routine now lights it again once the
   Pip-Boy is awake, and when it starts with the light on alone.
+1.6.0
+- LINE COLOUR: the scan line can have a colour of its own. CUSTOM shows LINE
+  RED, LINE GREEN and LINE BLUE (0 to 255 in steps of 17, starting at the
+  theme's colour; black and white allowed). Inside the line the picture moves
+  60% of the way to the colour; outside it nothing changes. Saved in SET.JSON
+  as c (on) and cc (the colour) once a colour has been chosen.
+- FREE MEMORY AND EXIT (last row): leaves as EXIT WITHOUT SAVING and takes the
+  line over the bars and the hum out of memory until the app is opened again.
+- Safety (AGENTS.md: the routines replace OS functions and outlive the app,
+  so they must never break them). The bars' wrapper of checkMode catches an
+  error in its send and takes the routine out after three in a row (routine
+  version 6); every hum wrapper runs the stock function as before and catches
+  errors in its own part, as does the hum's tick; after three within 10 s the
+  hum takes itself out and puts every stock function back (hum version 26).
+  The app shows "... STOPPED AFTER AN ERROR" the next time it opens.
+- The radio's enable, isOn and seek are only replaced with RADIO BUTTON:
+  LIGHT ONLY (or while the light is still on alone from it).
+- The hum gives back its 4.6 KB buffer when fewer than 1,200 blocks are free
+  and takes it again only with over 2,000; until then sounds stop the hum
+  instead of being mixed over it.
+- Turning a colour row fast: the tables are rebuilt and set at most once a
+  tick (rebuilding them on every click lagged and went on changing after the
+  wheel stopped).
+- Clicks over the hum (hum version 26): a click is mixed only when it fits in
+  what is queued and the last one has ended; otherwise it is skipped and the
+  hum plays on (a burst of fast clicks used to push the hum back so that it
+  seemed to stop).
+- The hum leaving for good (CRT HUM off, FREE MEMORY AND EXIT, or after
+  errors) with the tuning light on alone turns the radio off properly; the
+  menu would otherwise switch the real FM radio on.
