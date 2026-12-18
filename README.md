@@ -175,8 +175,9 @@ app (`RADIO BUTTON` since 1.5.0):
 - Memory: about 800 blocks while it is on, about half of that a sound buffer
   it keeps so that clicks and game music can be mixed over it even when
   memory is broken up. It takes that buffer when it starts; if memory is
-  already too broken up then, the app tidies it once first (since 1.4.1:
-  about 3 seconds in which the app does not respond). Its code is its own
+  already too broken up then, the hum plays without it and tries again every
+  5 seconds (1.4.1 to 1.6.0 tidied memory first instead, which could freeze
+  the Pip-Boy; see the 1.6.1 patch notes). Its code is its own
   file, `USER/CRTLINE/HUM.js`, so the app needs about 1,800 blocks at most to
   open.
 - The hum was made with ElevenLabs ([elevenlabs.io](https://elevenlabs.io)).
@@ -241,6 +242,39 @@ app's share out of memory at once.
 If a game will not start or the menus act up, switch the Pip-Boy fully off
 (the power-off animation plays) and on again, then open CRT Theme Editor once
 to bring the line and the hum back.
+
+## Speed and memory in games
+
+What the hum and the line over the bars cost, measured on one Pip-Boy with
+1.6.1 (18 December 2026), each game opened from the console:
+
+| Game                               | With the hum and line loaded | Without |
+| ---------------------------------- | ---------------------------- | ------- |
+| Dust & Rads 1.4.15, title          | 1,165 blocks free            | 2,104   |
+| Dust & Rads 1.4.15, travel stop    | 816 blocks free              |         |
+| Nuka Pour 1.7.2, title             | 1,777 blocks free            | 2,936   |
+| Wasteland Kart 0.6.4, while racing | 1,194 blocks free            | 1,696   |
+| Wasteland Kart 0.6.4, whole frame  | about 103 ms                 | 96 ms   |
+
+- Memory is the main cost: about 1,100 to 1,200 blocks while the hum and the
+  line over the bars are loaded (4,544 free at the menu before opening the
+  app, 3,367 after).
+- Wasteland Kart (not released yet; figures from its test build, which
+  carries about 2 KB of extra timing code) draws its road with faster native
+  code only when at least 1,800 blocks are free, so with the hum loaded it
+  keeps the slower road. That is most of the difference in its frame time;
+  the hum's own share of the time was not measured separately.
+- Nuka Pour on `MUSIC + EFFECTS` gets the sound to itself (see the hum section
+  above), because mixing both cost it a quarter of its frame rate.
+
+To keep the hum light:
+
+- Use `SOUNDS OVER HUM: CLICKS`. With `ALL SOUNDS` the hum is mixed in under
+  every game's music, which is extra work while you play.
+- Before a big game, set `CRT HUM: OFF` or use `FREE MEMORY AND EXIT`. Open the
+  app again afterwards to bring the hum back.
+- If memory gets tight (a game will not start, or the menus act up), switch
+  the Pip-Boy fully off and on again, then open the app once.
 
 ## Rules this app bends
 
