@@ -253,16 +253,22 @@ to bring the line and the hum back.
 ## Speed and memory in games
 
 What the hum and the line over the bars cost, measured on one Pip-Boy with
-1.6.1 (18 December 2026), each game opened from the console:
+1.6.1 (18 December 2026), each game opened from the console with the
+Pip-Boy freshly switched on:
 
 | Game                               | With the hum and line loaded | Without |
 | ---------------------------------- | ---------------------------- | ------- |
-| Dust & Rads 1.4.15, title          | 1,165 blocks free            | 2,104   |
-| Dust & Rads 1.4.15, travel stop    | 816 blocks free              |         |
+| Dust & Rads 1.4.16, title          | 1,182 blocks free            | 2,113   |
+| Dust & Rads 1.4.16, travel stop    | 1,273 blocks free            | 2,081   |
 | Nuka Pour 1.7.2, title             | 1,777 blocks free            | 2,936   |
 | Wasteland Kart 0.6.4, while racing | 1,194 blocks free            | 1,696   |
 | Wasteland Kart 0.6.4, whole frame  | about 103 ms                 | 96 ms   |
 
+- Dust & Rads 1.4.15 sometimes stopped on its loading screen with the hum
+  loaded: its loader briefly needed three copies of its longest function in
+  memory. 1.4.16 needs one and loaded every time in the tests, even with about
+  110 more blocks taken up before it started (1.4.15 did not); with about 225
+  more taken up, the game itself no longer fits.
 - Memory is the main cost: about 1,100 to 1,200 blocks while the hum and the
   line over the bars are loaded (4,544 free at the menu before opening the
   app, 3,367 after).
