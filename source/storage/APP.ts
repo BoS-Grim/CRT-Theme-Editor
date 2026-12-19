@@ -37,6 +37,7 @@
 //  sounds (optional files CHK11-35.BIN). Five volumes (one file each, 6 dB
 //  apart: the Pip-Boy has one volume for every sound) and three pitches.
 //  Like the bars, it lives in memory until the Pip-Boy is switched off.
+//  Setting it ON asks first (1.7.0), with what it costs in memory: YES or NO.
 
 (function (): void {
   if (Pip.removeSubmenu) Pip.removeSubmenu();
@@ -206,6 +207,11 @@
     // app closes, without changing what is saved.
     unload = false,
     note = '',
+    // CRT HUM's warning (1.7.0): 1 while it is up, and which answer is lit
+    // (0 NO, 1 YES). askAt is when it starts taking a press.
+    ask = 0,
+    yes = 0,
+    askAt = 0,
     lastKnob = 0,
     flipInterval: number | undefined,
     exitTimeout: number | undefined;
@@ -548,6 +554,30 @@
       G.setColor(2).drawString('PRESS LEFT WHEEL TO EXIT', 200, 160);
       return;
     }
+    if (ask) {
+      // CRT HUM: ON asks first, because the hum stays in memory in every
+      // app and game. NO is lit when it opens.
+      G.drawString('CRT HUM USES MEMORY', 200, 44);
+      G.setColor(2).setFontMonofonto16();
+      G.drawString('IT STAYS LOADED IN EVERY APP AND GAME', 200, 68);
+      G.drawString('(ABOUT 800 BLOCKS). BIG GAMES MAY RUN', 200, 86);
+      G.drawString('SLOWER OR FAIL TO START WITH IT ON.', 200, 104);
+      G.setColor(3)
+        .setFontMonofonto18()
+        .drawString('TURN THE HUM ON?', 200, 132);
+      for (let i = 0; i < 2; i++) {
+        const x = 100 + i * 120;
+        if (i === yes)
+          G.setColor(3)
+            .fillRect(x, 150, x + 80, 176)
+            .setColor(0);
+        else G.setColor(2).drawRect(x, 150, x + 80, 176);
+        G.drawString(i ? 'YES' : 'NO', x + 40, 164);
+      }
+      G.setColor(2).setFontMonofonto16();
+      G.drawString('WHEELS: CHOOSE   PRESS LEFT WHEEL: OK', 200, 198);
+      return;
+    }
     wheel();
     G.setColor(2).setFontMonofonto16();
     G.drawString(note || 'WHEELS: MOVE   PRESS LEFT WHEEL: SELECT', 200, 151);
@@ -655,7 +685,15 @@
       return;
     }
     if (id > 2) {
-      if (id === 3) hum = hum ? 0 : 1;
+      if (id === 3 && !hum) {
+        // Turning the hum on: the warning answers it (see onKnob1).
+        ask = 1;
+        yes = 0;
+        askAt = getTime() + 0.35;
+        draw();
+        return;
+      }
+      if (id === 3) hum = 0;
       else if (id === 4) vol = (vol + 1) % VOLUMES;
       else if (id === 5) pitch = (pitch + 1) % 3;
       else if (id === 9) rbtn = rbtn ? 0 : 1;
@@ -692,7 +730,22 @@
     }
     const n = rows().length;
     const id = rows()[row];
-    if (dir && adj >= 0) {
+    if (ask) {
+      // The warning: a turn of either wheel moves between NO and YES, a
+      // press takes the lit one. The press that opened it can't also answer.
+      if (dir) {
+        Pip.knob1Click(dir);
+        yes = yes ? 0 : 1;
+      } else if (t >= askAt) {
+        ask = 0;
+        if (yes) {
+          hum = 1;
+          humApply();
+        }
+        note = '';
+      }
+      draw();
+    } else if (dir && adj >= 0) {
       Pip.knob1Click(dir);
       shade(adj, dir);
     } else if (dir) {
@@ -719,6 +772,11 @@
   function onKnob2(dir: KnobDirection): void {
     if (!dir || !ok) return;
     Pip.knob2Click(dir);
+    if (ask) {
+      yes = yes ? 0 : 1;
+      draw();
+      return;
+    }
     if (adj >= 0) {
       shade(adj, dir);
       return;
