@@ -164,3 +164,12 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   move the very code that was running; the error that followed stopped every
   timer and watch, and the Pip-Boy froze until it was switched off. The buffer
   is now only tried again every 5 seconds, as before.
+
+1.7.0
+
+- Setting CRT HUM to ON now asks first: a warning that the hum stays loaded
+  in every app and game (about 800 blocks of memory) and that big games may
+  run slower or fail to start with it on, with NO and YES. NO is lit when it
+  opens; either wheel moves between them and a left-wheel press takes the lit
+  one. Setting it OFF, and starting a hum that was saved ON when the app
+  opens, do not ask.
