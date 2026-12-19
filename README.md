@@ -140,7 +140,7 @@ app (`RADIO BUTTON` since 1.5.0):
 
 | Row               | Values                                                            |
 | ----------------- | ----------------------------------------------------------------- |
-| `CRT HUM`         | `ON` or `OFF`                                                     |
+| `CRT HUM`         | `ON` or `OFF`. `ON` asks first (1.7.0): it warns what the hum costs in memory, and you pick `NO` or `YES` |
 | `HUM VOLUME`      | 1 to 5, each step 6 dB (the Pip-Boy has one volume for all sound) |
 | `HUM PITCH`       | `ORIGINAL`, `LOWER` or `HIGHER`                                   |
 | `SOUNDS OVER HUM` | `CLICKS` or `ALL SOUNDS`                                          |
@@ -427,10 +427,19 @@ seconds. Tested in the simulator (347 checks); on the same unit, 1.6.1
 opened, started the hum (version 27) and left the saved settings as they
 were.
 
+Version 1.7.0 (the `CRT HUM` warning), on the same unit: opened from the real
+apps list with the hum and the line over the bars both already loaded (3,236
+blocks free at the list, 2,409 with the app open, no error flags); `CRT HUM`
+off at once with no question; on again showed the warning with `NO` lit and
+the hum still off; `NO` left it off; `YES`, chosen with the top wheel, started
+the hum; `EXIT WITHOUT SAVING` and `FREE MEMORY AND EXIT` as before. The
+warning's 13 checks also pass in a Node mock.
+
 ## Patch notes
 
-Current version: **1.6.1**: fixes a freeze that could happen when the hum
-started. 1.6.0 added `LINE COLOUR`, `FREE MEMORY AND EXIT`, and safety
+Current version: **1.7.0**: setting `CRT HUM` to `ON` now asks first, with a
+warning about the memory it uses. 1.6.1 fixed a freeze that could happen when
+the hum started. 1.6.0 added `LINE COLOUR`, `FREE MEMORY AND EXIT`, and safety
 catches so the app can never break the Pip-Boy's own menu, sound or radio.
 Every version's changes are in
 [PATCH_NOTES.md](PATCH_NOTES.md).

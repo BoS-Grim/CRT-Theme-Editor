@@ -3,6 +3,16 @@
 Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
 ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
 
+## 1.7.0 (19 December 2026)
+
+- Setting `CRT HUM` to `ON` now asks first. A warning says that the hum
+  stays loaded in every app and game (about 800 blocks of memory) and that
+  big games may run slower or fail to start with it on. Choose `NO` or `YES`
+  with either wheel and press the left wheel; `NO` is lit when it opens.
+  Setting it `OFF` does not ask, and neither does a hum that was saved `ON`
+  starting when you open the app. Copy `USER/crtline.js` and
+  `APPINFO/crtline.info`.
+
 ## 1.6.1 (18 December 2026)
 
 - Fixed a freeze when the hum starts (switching `CRT HUM` on, or opening the
