@@ -81,6 +81,13 @@
 //   it fits in what is queued and the last one has ended (see mix).
 // - 1.6.1 (v27): memory is never tidied (E.defrag) when the routine starts;
 //   on the device that could freeze the Pip-Boy (see the end of this file).
+// - 1.7.1 (v28): once the routine has been taken out (humOff), whatever of
+//   it can still be reached does nothing but call the function it stood in
+//   for (dd). When another app has wrapped Pip.audioStart after the hum,
+//   humOff has to leave that app's wrapper in place, and through it the
+//   hum's own wrapper is still called. Up to v27 the next sound then started
+//   the removed routine's timer again (alive), and with a newer routine
+//   loaded the old one could mix pieces or take the radio button as well.
 (function (): void {
   const Q = Pip as CrtPip;
   const R = Pip as CrtAudio;
@@ -140,7 +147,10 @@
     // (by a click or a sound either) until there is plenty.
     lm = false,
     // mc: when the click last mixed over the hum ends (see mix).
-    mc = 0;
+    mc = 0,
+    // dd: the routine has been taken out (1.7.1, see humOff). Its wrappers
+    // then only pass the call on.
+    dd = false;
   const quiet = function (): boolean {
     return !!(
       Pip.sleeping ||
@@ -187,7 +197,7 @@
   // again: checked whenever a sound or the radio is started, and when the
   // app opens. (If the timers cannot be read, only after 5 s.)
   const alive = function (): void {
-    if (getTime() - tb < 1.5) return;
+    if (dd || getTime() - tb < 1.5) return;
     let ok = false;
     try {
       // (the key built here: a literal \xff would be written to the file as
@@ -366,6 +376,10 @@
   };
   // (d in the wrappers: 0 the stock call not made yet, 1 making it, 2 made)
   const wA = function (p: string, op?: PipAudioStartOptions): void {
+    if (dd) {
+      A.call(Pip, p, op);
+      return;
+    }
     let d = 0;
     try {
       alive();
@@ -408,6 +422,10 @@
     b: Uint8Array | ArrayBuffer | string,
     op?: PipAudioVarOptions,
   ): void {
+    if (dd) {
+      V.call(Pip, b, op);
+      return;
+    }
     let d = 0;
     try {
       alive();
@@ -467,6 +485,10 @@
   // where the end of the text starts the word. Neither found: treated as
   // having sound.
   const wW = function (p: string, op?: PipVideoOptions): void {
+    if (dd) {
+      W.call(Pip, p, op);
+      return;
+    }
     let a = true;
     try {
       const f = E.openFile(p, 'r');
@@ -520,6 +542,10 @@
   // silent and the hum plays on. Anything else (turning it off, on from the
   // RADIO page, or the alarm's radio) is the firmware's own.
   const wE = function (a: boolean, b?: boolean): void {
+    if (dd) {
+      if (EN && RD) EN.call(RD, a, b);
+      return;
+    }
     let d = 0;
     try {
       alive();
@@ -549,13 +575,13 @@
   // The tune buttons seek a station while the radio is on: with the light
   // on alone there is no radio to tune (and a seek would start the chip).
   const wK = function (u: number): void {
-    if (!lo && SK && RD) SK.call(RD, u);
+    if ((dd || !lo) && SK && RD) SK.call(RD, u);
   };
   // The firmware's isOn reads the chip and sets the flag from it: with the
   // light only, the radio counts as on (so the button turns it off with one
   // press, and the RADIO page can turn it off or start it properly).
   const wI = function (): boolean {
-    if (lo) {
+    if (lo && !dd) {
       R.radioOn = true;
       return true;
     }
@@ -717,7 +743,7 @@
     const c0 = Q.humCfg;
     if ((c0 && c0.r) || lo) radioWrap();
   }
-  Q.humVer = 27;
+  Q.humVer = 28;
   Q.humAlive = alive;
   Q.humTick = tick;
   // A new choice: the loop again at once with the new file (stopped first,
@@ -741,6 +767,7 @@
   // the chip is off (found on the device: FREE MEMORY AND EXIT with the light
   // on alone switched the FM radio on at the next menu).
   Q.humOff = function (gone?: boolean): void {
+    dd = true;
     if (Q.humI) clearInterval(Q.humI);
     if (z) clearTimeout(z);
     z = 0;
