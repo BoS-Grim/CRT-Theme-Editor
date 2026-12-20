@@ -3,6 +3,17 @@
 Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
 ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
 
+## 1.7.1 (20 December 2026)
+
+- Once the hum is turned off, nothing of it runs any more. If another app
+  had hooked the Pip-Boy's sound function while the hum was on, the hum's own
+  hook stayed reachable underneath that app's after the hum was turned off,
+  and the next sound started the removed hum's timer again. It played
+  nothing, but stayed until the Pip-Boy was restarted, and with the hum
+  turned on again two copies ran. Found by the new simulator test in
+  [`test/`](test). Copy `USER/CRTLINE/HUM.js`, `USER/crtline.js` and
+  `APPINFO/crtline.info`.
+
 ## 1.7.0 (19 December 2026)
 
 - Setting `CRT HUM` to `ON` now asks first. A warning says that the hum

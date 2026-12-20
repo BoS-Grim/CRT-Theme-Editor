@@ -314,7 +314,10 @@ as safe as it can:
   The next time you open the app it says so (`HUM STOPPED AFTER AN ERROR`).
 - **Undo.** Turning a feature `OFF`, `FREE MEMORY AND EXIT`, or switching the
   Pip-Boy fully off puts every original function back (only if nothing else
-  has wrapped it since, so another app's wrapper is never undone).
+  has wrapped it since, so another app's wrapper is never undone). Where
+  another app's wrapper is left on top, the hum's own underneath it only
+  passes calls on from then (since 1.7.1; before that, the next sound started
+  the removed hum's timer again).
 - **Memory.** See [above](#memory-and-other-apps).
 
 ## Tested
@@ -435,10 +438,27 @@ the hum still off; `NO` left it off; `YES`, chosen with the top wheel, started
 the hum; `EXIT WITHOUT SAVING` and `FREE MEMORY AND EXIT` as before. The
 warning's 13 checks also pass in a Node mock.
 
+Version 1.7.1, on the same unit (20 December 2026). With 1.7.0 the fault was
+shown first: the hum loaded, a wrapper put on `Pip.audioStart` from the
+console as another app would, the hum turned off, one click played: the
+removed routine's 100 ms timer was running again. With 1.7.1 the same steps
+and four sounds left no timer. Opened from the real apps list, routine 28
+loaded and the hum played; five scroll clicks left it playing; the bars were
+sent 51 and 47 times in one sweep on INV > ATTACHMENTS; turned on again over
+the leftover wrapper there was one timer and the hum played;
+`FREE MEMORY AND EXIT` put every stock function back; three opens from the
+list each went from 3,942 blocks free to 4,454 after `FREE MEMORY AND EXIT`;
+the saved settings and stored colours were unchanged and no error was
+flagged. How the hum sounded was not checked by ear in this test. In the
+simulator ([`test/`](test)): 388 checks, and 63 deliberate breaks of the
+build, each caught.
+
 ## Patch notes
 
-Current version: **1.7.0**: setting `CRT HUM` to `ON` now asks first, with a
-warning about the memory it uses. 1.6.1 fixed a freeze that could happen when
+Current version: **1.7.1**: once the hum is turned off, nothing of it runs
+any more, even when another app has hooked the Pip-Boy's sound after it.
+1.7.0 made setting `CRT HUM` to `ON` ask first, with a warning about the
+memory it uses. 1.6.1 fixed a freeze that could happen when
 the hum started. 1.6.0 added `LINE COLOUR`, `FREE MEMORY AND EXIT`, and safety
 catches so the app can never break the Pip-Boy's own menu, sound or radio.
 Every version's changes are in
@@ -454,6 +474,8 @@ repository's build makes from `APP.ts` and `HUM.ts`. The optional files its
 `metadata.json` lists under `optional/` are the ones in
 [`optional-sounds/USER/CRTLINE/`](optional-sounds/USER/CRTLINE).
 [`tools/`](tools) has the script that builds the hum in pieces.
+[`test/`](test) has a simulator test for the built app and hum routine (it
+needs only Node.js; see its README).
 
 ## License
 
