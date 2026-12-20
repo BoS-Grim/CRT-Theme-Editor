@@ -1,5 +1,6 @@
 // Checks the test: each entry breaks the built app or hum routine in one
-// deliberate way, and crt_test.cjs must then fail. A break that passes
+// deliberate way, and crt_test.cjs must then fail. The patterns are text from
+// the 1.7.1 build. A break that passes
 // ("SURVIVED") is a gap in the test.
 //   node crt_mutants.cjs [folder with crtline.js and CRTLINE/HUM.js] [sounds folder]
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -18,7 +19,7 @@ const M = [
   [A, 'se=1,ae=0,', 'se=1,ae=1,', 'the hum warning opens with YES lit'],
   [A, '3!==e||J?(', '3!==e?(', 'turning the hum on does not ask'],
   [A, '6!==w.barVer', '7!==w.barVer', 'the app thinks its own bars routine is an old one'],
-  [A, '27!==w.humVer', '28!==w.humVer', 'the app thinks its own hum routine is an old one'],
+  [A, '28!==w.humVer', '29!==w.humVer', 'the app thinks its own hum routine is an old one'],
   [A, 'APPS:1,SERIAL:1', 'APPS:1,AID:1,SERIAL:1', 'the bars are sent on INV > AID'],
   [A, 'MAINTENANCE:1,M5:1', 'MAINTENANCE:1', 'the bars are not sent on RADIO'],
   [A, '++X>2', '++X>200', 'the bars routine never takes itself out'],
@@ -46,29 +47,32 @@ const M = [
   [H, 't>2e3&&(_=!1)', 't>1300&&(_=!1)', 'the buffer is taken back with only 1,500 free'],
   [H, 'R>2&&t.humOff', 'R>200&&t.humOff', 'the hum never takes itself out after errors'],
   [H, 'i-D>10&&(R=0)', 'i-D>1e9&&(R=0)', 'errors far apart add up'],
-  [H, 'if(getTime()-U<1.5)return;', 'return;', 'a stopped tick is never started again'],
+  [H, 'if(L||getTime()-U<1.5)return;', 'return;', 'a stopped tick is never started again'],
   [H, 'r=n.indexOf("auds")', 'r=n.indexOf("audz")', 'a video\'s sound is not found'],
   [H, 'for(let t=0;t<4;t++){const t=e.read(4096)', 'for(let t=0;t<1;t++){const t=e.read(4096)', 'only the first 4 KB of a video are read'],
   [H, 'peek32(1073897588)>c&&(u-=31)', '0', 'a step that passes during the read is not allowed for'],
   [H, 'let u=l/33+.5|0', 'let u=l/33+40.5|0', 'pieces are placed 40 blocks late'],
   [H, 'if(!f&&!I)return 30;', '', 'a piece is mixed even when it does not fit'],
-  [H, 'return!Y(o/2)||(', 'return(', 'a click is mixed even when it does not fit'],
+  [H, 'return!j(o/2)||(', 'return(', 'a click is mixed even when it does not fit'],
   [H, 'if(e<x)return!0;', '', 'clicks pile up while one still sounds'],
   [H, '!E.getAddressOf(c,!0))return!1', '0)return!1', 'a click in pieces is mixed anyway'],
-  [H, 'q(),t.humI=setInterval(ct,100)', 'q(),h||E.defrag(),t.humI=setInterval(ct,100)', 'memory is tidied when the buffer is missing'],
-  [H, 'e.audioStart===j&&(e.audioStart=i)', 'e.audioStart=i', 'turning the hum off undoes another app\'s wrapper'],
+  [H, 'K(),t.humI=setInterval(at,100)}', 'K(),h||E.defrag(),t.humI=setInterval(at,100)}', 'memory is tidied when the buffer is missing'],
+  [H, 'e.audioStart===z&&(e.audioStart=i)', 'e.audioStart=i', 'turning the hum off undoes another app\'s wrapper'],
   [H, 'A&&(i.call(Pip,t),r.call(Pip),A=!1)', 'A=!1', 'the hum is not restarted to get its own rate'],
   [H, 'if(!g||"audio"!==t)return g&&"both"===t?"video":t', 'return t', 'Pip.streamPlaying() counts the hum'],
-  [H, 'if(1===o)throw t;W(String(t)),o||i.call(Pip,e,r)', 'W(String(t))', 'after an error in the hum the firmware\'s audioStart is not called'],
-  [H, 'H(),a&&N&&u&&l){', 'H(),0){', 'the radio is not turned off when the hum leaves with the light on alone'],
+  [H, 'if(1===o)throw t;q(String(t)),o||i.call(Pip,e,r)', 'q(String(t))', 'after an error in the hum the firmware\'s audioStart is not called'],
+  [H, 'W(),a&&N&&u&&l){', 'W(),0){', 'the radio is not turned off when the hum leaves with the light on alone'],
   [H, '!i&&n&&N||(N=!1)', 'N=!1', 'the power-off step ends the light only'],
-  [H, 'F&&!r&&N&&e.radioOn&&Z()', '0', 'the tuning light is not lit again after waking'],
-  [H, 'tt=function(t){!N&&d&&l&&d.call(l,t)}', 'tt=function(t){d&&l&&d.call(l,t)}', 'tuning works with the light on alone'],
-  [H, 'i&&i.r||N?it():nt()', 'it()', 'the radio is wrapped even with RADIO BUTTON: RADIO'],
+  [H, 'F&&!r&&N&&e.radioOn&&$()', '0', 'the tuning light is not lit again after waking'],
+  [H, 'et=function(t){(L||!N)&&d&&l&&d.call(l,t)}', 'et=function(t){d&&l&&d.call(l,t)}', 'tuning works with the light on alone'],
+  [H, 'i&&i.r||N?nt():rt()', 'nt()', 'the radio is wrapped even with RADIO BUTTON: RADIO'],
   [H, '5!==Pip.mode&&(P=!0)', 'P=!1', 'no opening after sleep'],
-  [H, 'g||H();const r={overlap:!0}', 'const r={overlap:!0}', 'the pieces carry on under an app that mixes its own sounds'],
+  [H, 'g||W();const r={overlap:!0}', 'const r={overlap:!0}', 'the pieces carry on under an app that mixes its own sounds'],
   [H, '16e3===function(t){try{const e=E.openFile(t,"r"),i=e.read(28)', '0!==function(t){try{const e=E.openFile(t,"r"),i=e.read(28)', 'pieces are mixed under a sound at any rate'],
-  [H, 't.humVer=27', 't.humVer=26', 'the routine carries an old version number'],
+  [H, 't.humVer=28', 't.humVer=27', 'the routine carries an old version number'],
+  [H, 'if(L=!0,', 'if(', 'a removed routine is never marked as gone (the 1.7.0 fault)'],
+  [H, 'if(L)return void i.call(Pip,e,r);', '', 'a removed routine\'s audioStart wrapper still does its work'],
+  [H, 'if(L||getTime()-U<1.5)return;', 'if(getTime()-U<1.5)return;', 'a removed routine can start its timer again'],
 ];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crtmut-'));
 let survived = 0, n = 0;

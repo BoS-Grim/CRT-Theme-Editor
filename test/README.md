@@ -3,7 +3,7 @@
 A simulator test for the built app and hum routine. It needs only Node.js.
 
 ```
-node test/crt_test.cjs        # 376 checks, about a second
+node test/crt_test.cjs        # 388 checks, about a second
 node test/crt_mutants.cjs     # checks the test itself, about half a minute
 ```
 
@@ -17,9 +17,9 @@ node test/crt_mutants.cjs     # checks the test itself, about half a minute
   bars, and the hum (start, clicks, other sounds, the pieces mixed under
   music, the radio button, memory, the error catches). To test another
   build: `node test/crt_test.cjs <folder with crtline.js and CRTLINE/HUM.js>`.
-- `crt_mutants.cjs` breaks the two built files in 60 deliberate ways, one at
+- `crt_mutants.cjs` breaks the two built files in 63 deliberate ways, one at
   a time, and expects `crt_test.cjs` to fail each time. Run it after changing
-  the test or the model. Its patterns are from the 1.7.0 build: after a
+  the test or the model. Its patterns are from the 1.7.1 build: after a
   rebuild some will read "PATTERN NOT FOUND" and need bringing up to date.
 
 One set of colour tables in the test was read from a real Pip-Boy (the
@@ -28,5 +28,6 @@ the figures in the main README's "Tested" section. Everything else is what
 the code is meant to do. A simulator cannot show how the line looks or how
 the hum sounds: that still needs the device.
 
-`known issue` lines are faults the test knows about and reports without
-failing; `CRT_STRICT=1` makes them fail.
+The test found one fault in 1.7.0 (a removed hum routine could be started
+again through another app's wrapper); 1.7.1 fixes it and the test checks for
+it.

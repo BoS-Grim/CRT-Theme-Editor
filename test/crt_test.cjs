@@ -8,8 +8,8 @@
 // the line over the bars, and the hum (start, clicks, other sounds, pieces
 // under music, radio button, memory, error catches).
 //
-// Written 2026-12-20 for 1.7.0 (hum routine 27, bars routine 6) to replace a
-// test that was lost. Where a number comes from the user's Pip-Boy it says
+// Written 2026-12-20 for 1.7.0 to replace a test that was lost; now at 1.7.1
+// (hum routine 28, bars routine 6). Where a number comes from the user's Pip-Boy it says
 // "device"; everything else is what the code is meant to do, read from the
 // source and the README. A simulator cannot show how the line looks or how
 // the hum sounds.
@@ -379,7 +379,7 @@ sect('bars: errors and other wrappers');
 sect('hum: start');
 {
   const w = withSet(HUMSET); const t0 = w.now; w.openApp(); w.run(0.3);
-  ok(w.Pip.humVer === 27 && typeof w.Pip.humTick === 'function' && typeof w.Pip.humOff === 'function', 'the routine is loaded from HUM.js (version 27)');
+  ok(w.Pip.humVer === 28 && typeof w.Pip.humTick === 'function' && typeof w.Pip.humOff === 'function', 'the routine is loaded from HUM.js (version 28)');
   ok(['audioStart', 'audioStartVar', 'audioStop', 'streamPlaying', 'videoStart'].every(k => w.Pip[k] !== w.stock[k]), 'the five sound and video functions are wrapped');
   ok(w.ctx.rd.enable.name === 'enable' && w.ctx.rd.isOn.name === 'isOn' && w.ctx.rd.seek.name === 'seek', 'the radio is left alone with RADIO BUTTON: RADIO');
   const c = w.audio.calls.filter(x => x.t >= t0).map(x => x.op + (x.path ? ' ' + x.path.split('/').pop() : '') + (x.repeat ? ' repeat' : ''));
@@ -414,9 +414,9 @@ sect('hum: start');
   const m2 = withSet(Object.assign({}, HUMSET, { v: 1 }), { files: { 'USER/CRTLINE/OPEN12.wav': null, 'USER/CRTLINE/HUM12.wav': null } }); m2.openApp(); m2.run(6);
   ok(!m2.audio.stream && m2.uncaught.length === 0 && typeof m2.Pip.humTick === 'function', 'a choice whose files are missing stays silent, with no error');
   // An older routine is replaced.
-  const o = withSet(HUMSET); let offs = 0; o.Pip.humTick = function () {}; o.Pip.humVer = 26; o.Pip.humOff = function () { offs++; delete o.Pip.humTick; delete o.Pip.humVer; delete o.Pip.humOff; };
+  const o = withSet(HUMSET); let offs = 0; o.Pip.humTick = function () {}; o.Pip.humVer = 27; o.Pip.humOff = function () { offs++; delete o.Pip.humTick; delete o.Pip.humVer; delete o.Pip.humOff; };
   o.openApp(); o.run(0.5);
-  ok(offs === 1 && o.Pip.humVer === 27, 'a routine of an older version is turned off and the new one loaded');
+  ok(offs === 1 && o.Pip.humVer === 28, 'a routine of an older version is turned off and the new one loaded');
 }
 sect('hum: clicks');
 {
@@ -715,7 +715,36 @@ sect('hum: errors and taking it out');
   ok(e2 === '' && starts(o, tz).length === 1 && /ROT_V/.test(starts(o, tz)[0].path), 'and sounds still play through what is left');
   o.run(5);
   ok(!o.audio.stream && o.uncaught.length === 0, 'the hum stays off');
-  known(!o.timers.some(x => x.iv === 0.1) && o.Pip.humI === undefined, 'a sound that passes through the removed routine\'s leftover wrapper starts its 100 ms timer again (it plays nothing, but stays until a restart)');
+  // 1.7.1: the removed routine's own wrapper is still reached through the
+  // other app's. It must do nothing but pass the call on. (Up to 1.7.0 the
+  // next sound started the removed routine's timer again.)
+  ok(!o.timers.some(x => x.iv === 0.1) && o.Pip.humI === undefined && o.Pip.humTick === undefined, 'a sound passing through the removed routine\'s leftover wrapper starts nothing of it');
+  let e3 = ''; try { o.Pip.audioStart('NOPE/MISSING.wav'); } catch (e) { e3 = String(e); }
+  ok(/File not found/.test(e3) && o.Pip.humErr === undefined, 'and the firmware\'s own error still comes through it unchanged');
+  o.openApp(); o.press('CRT HUM'); o.run(0.5); o.k1(1); o.k1(0); o.run(0.3); o.press('SAVE AND EXIT'); o.run(6);
+  ok(o.timers.filter(x => x.iv === 0.1).length === 1 && humOn(o), 'turned on again: one routine, one timer, and the hum plays');
+  const tm = o.now, mm = o.audio.mixes.length; o.Pip.knob1Click(); o.run(0.4);
+  ok(o.audio.mixes.length === mm + 1 && stops(o, tm).length === 0, 'and a click is mixed in once');
+  clean(o);
+  // The same with ALL SOUNDS and a routine replaced without being turned
+  // off (as when a newer version loads): the old one must not mix pieces too.
+  const r2 = humming({ a: 1 }); const in2 = r2.Pip.audioStart; r2.Pip.audioStart = function (p, q) { return in2.call(r2.Pip, p, q); };
+  r2.Pip.humOff(); r2.ctx.setTimeout("eval(require('fs').readFile('USER/CRTLINE/HUM.js'))", 0); r2.run(5);
+  ok(typeof r2.Pip.humTick === 'function' && r2.timers.filter(x => x.iv === 0.1).length === 1 && humOn(r2), 'a routine loaded over a removed one, with another app\'s wrapper between them, plays the hum');
+  const m2 = r2.audio.mixes.length, s2 = r2.seeks.length; r2.Pip.audioStart('GAME/MUSIC16.wav'); r2.run(5);
+  const pieces = r2.audio.mixes.length - m2;
+  ok(pieces >= 14 && pieces <= 22 && r2.opened <= 1 && r2.audio.overruns === 0, 'under music the pieces come from the new routine only (about 4 a second, not 8)', pieces + ' pieces in 5 s, ' + r2.opened + ' file open');
+  r2.run(8); ok(humOn(r2) && r2.timers.filter(x => x.iv === 0.1).length === 1, 'and the removed one\'s timer never comes back');
+  clean(r2);
+  // Its restart function, kept by whoever had it before it was removed.
+  const r4 = humming(); const al = r4.Pip.humAlive; r4.Pip.humOff(true); r4.run(3); al(); r4.run(1);
+  ok(!r4.timers.some(x => x.iv === 0.1) && r4.Pip.humI === undefined, 'the removed routine\'s own restart function does nothing either');
+  // The radio button with LIGHT ONLY, after the same.
+  const r3 = humming({ r: 1 }); const en3 = r3.ctx.rd.enable; r3.ctx.rd.enable = function (a, b) { return en3.call(r3.ctx.rd, a, b); };
+  r3.openApp(); r3.press('CRT HUM'); r3.run(0.3); r3.press('SAVE AND EXIT'); r3.run(1);
+  r3.radioButton(); r3.run(0.5);
+  ok(r3.radio.chip === true && r3.radio.led.length === 0 && r3.Pip.radioOn === true, 'with the hum off, the radio button reaching the removed routine\'s radio wrapper starts the real radio, not the light only');
+  clean(r3);
   // The tick lost: started again at the next sound.
   const a = humming(); a.Pip.audioStop(); const iv = a.timers.find(x => x.iv === 0.1); a.ctx.clearInterval(iv.id);
   a.run(5); ok(!humOn(a), '(the tick is gone: nothing brings the hum back)');
@@ -769,7 +798,7 @@ sect('nothing forbidden');
     ok(bareReturns(s) === 0, n + ': no function ending in a bare return', bareReturns(s));
     ok(!/clear(Timeout|Interval)\(\)/.test(s), n + ': no clearTimeout() or clearInterval() without an argument');
   }
-  ok(/humVer=27/.test(hum.replace(/\s/g, '')) && /barVer=6/.test(app), 'the routines carry the versions the app expects (27 and 6)');
+  ok(/humVer=28/.test(hum.replace(/\s/g, '')) && /28!==\w+\.humVer/.test(app) && /barVer=6/.test(app), 'the routines carry the versions the app expects (28 and 6)');
   ok(app.length < 10500 && hum.length < 7500, 'both files are still small enough to open (' + app.length + ' and ' + hum.length + ' bytes)');
 }
 
