@@ -173,3 +173,12 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   opens; either wheel moves between them and a left-wheel press takes the lit
   one. Setting it OFF, and starting a hum that was saved ON when the app
   opens, do not ask.
+
+1.7.1
+
+- Hum routine 28: once the hum has been turned off, nothing of it runs any
+  more. If another app had replaced the Pip-Boy's audioStart while the hum
+  was on, the hum's own replacement was still reached through that app's
+  after the hum was turned off, and the next sound started the removed
+  routine's timer again (silent, but there until a restart). Found by the new
+  simulator test (test/ in the repository), which now checks for it.
