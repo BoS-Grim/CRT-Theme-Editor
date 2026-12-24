@@ -182,3 +182,11 @@ https://github.com/CodyTolene/pip-boy-3000-mk-v-apps/pull/16
   after the hum was turned off, and the next sound started the removed
   routine's timer again (silent, but there until a restart). Found by the new
   simulator test (test/ in the repository), which now checks for it.
+
+1.7.2
+- The app opens again with the hum and the bars already running. It loaded all
+  of its code in one go, which needed about twice its size in memory for a
+  moment; with both routines loaded that no longer fitted, and the Pip-Boy
+  stayed on its loading screen. A small launcher (USER/crtline.js) now loads
+  the app (USER/CRTLINE/APP.js, new) in pieces.
+- If the app still can't load, the menu comes back after three seconds.

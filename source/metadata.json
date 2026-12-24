@@ -2,7 +2,7 @@
   "id": "crtline",
   "name": "CRT Theme Editor",
   "author": "@BoS-Grim",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "Choose how the moving scan line looks: the original, or three styles that brighten along your theme colour instead of turning white, with an optional glow on black. Can also carry the line over the top and bottom bars, and play a CRT hum.",
   "icon": "storage/CRTLINE.png",
   "previews": [],
@@ -12,6 +12,10 @@
   "storage": [
     {
       "name": "USER/crtline.js",
+      "url": "storage/LAUNCH.ts"
+    },
+    {
+      "name": "USER/CRTLINE/APP.js",
       "url": "storage/APP.ts"
     },
     {
