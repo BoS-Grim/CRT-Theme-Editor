@@ -791,8 +791,8 @@ function bareReturns(src) {
 sect('nothing forbidden');
 {
   ok(bareReturns('!function(){var a=function(x){if(x){b();return}c()},d=function(){e();return};f(()=>{g();return})}()') === 2, 'the bare-return check finds the two in a sample and passes the one inside a block');
-  const app = fs.readFileSync(path.join(DIR, 'crtline.js'), 'latin1'), hum = fs.readFileSync(path.join(DIR, 'CRTLINE/HUM.js'), 'latin1');
-  for (const [n, s] of [['crtline.js', app], ['HUM.js', hum]]) {
+  const app = fs.readFileSync(path.join(DIR, 'CRTLINE/APP.js'), 'latin1'), launch = fs.readFileSync(path.join(DIR, 'crtline.js'), 'latin1'), hum = fs.readFileSync(path.join(DIR, 'CRTLINE/HUM.js'), 'latin1');
+  for (const [n, s] of [['APP.js', app], ['crtline.js', launch], ['HUM.js', hum]]) {
     ok(!/E\.defrag|require\(["']Storage["']\)|require\(["']Flash["']\)|\.bootcde|E\.setBootCode/.test(s), n + ': no memory tidy-up and nothing that touches internal flash');
     ok(!/\?\.\d/.test(s), n + ': no "?." before a digit');
     ok(bareReturns(s) === 0, n + ': no function ending in a bare return', bareReturns(s));

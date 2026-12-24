@@ -68,7 +68,11 @@ function make(opt) {
   const world = { files, log: [], uncaught: [], prints: [], palettes: [], blits: [], checkCalls: 0, defrags: 0, saves: 0, free: opt.free === undefined ? 4000 : opt.free, frag: false, audioRead: 'flat', readCost: 3.4e-6 };
   let now = T0 + 100, timers = [], tid = 0, listeners = {}, seed = 12345;
   // ---- files
-  files['USER/crtline.js'] = fs.readFileSync(path.join(dir, 'crtline.js'));
+  // Since 1.7.2 crtline.js is a launcher that evaluates CRTLINE/APP.js in
+  // pieces. Node scopes those evals differently from Espruino, so the app is
+  // run whole here; the launcher needs the real interpreter to be tested.
+  const whole = path.join(dir, 'CRTLINE/APP.js');
+  files['USER/crtline.js'] = fs.readFileSync(fs.existsSync(whole) ? whole : path.join(dir, 'crtline.js'));
   files['USER/CRTLINE/HUM.js'] = fs.readFileSync(path.join(dir, 'CRTLINE/HUM.js'));
   if (opt.sounds !== false) {
     const sd = opt.soundDir;

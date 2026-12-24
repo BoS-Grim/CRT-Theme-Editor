@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, '..');
 const pick = (a, l) => a || l.find(p => fs.existsSync(p)) || l[0];
 const DIR = pick(process.argv[2], [path.join(ROOT, 'sdcard/USER'), path.join(ROOT, 'repo/sdcard/USER')]);
 const SND = pick(process.argv[3], [path.join(ROOT, 'optional-sounds/USER/CRTLINE'), path.join(ROOT, 'repo/optional-sounds/USER/CRTLINE')]);
-const A = 'crtline.js', H = 'CRTLINE/HUM.js';
+const A = 'CRTLINE/APP.js', H = 'CRTLINE/HUM.js';
 const M = [
   [A, 'N=[100,85,100,100]', 'N=[100,100,100,100]', 'PURE COLOUR no longer dims the picture'],
   [A, 'L=[0,0,100,50]', 'L=[0,0,100,100]', 'BALANCED lifts the dim rows all the way'],
