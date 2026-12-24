@@ -142,3 +142,22 @@ declare function saveSettings(): void;
 
 /** Reads a 32-bit word of memory (here the sound DMA registers). */
 declare function peek32(addr: number): number;
+
+/** The hum routine as the launcher sees it. */
+interface PipController {
+  humTick?: () => void;
+  humOff?: (gone?: boolean) => void;
+}
+
+/** What the launcher (`storage/LAUNCH.ts`) keeps while it loads the app: the
+ * open file, bytes left, the fresh piece, where its last function ends, text
+ * not yet evaluated, and the text being evaluated. */
+interface CrtLoader {
+  f: ReturnType<typeof E.openFile>;
+  n: number;
+  c: string;
+  i: number;
+  b: string;
+  e: string;
+}
+declare var CRL: CrtLoader;
