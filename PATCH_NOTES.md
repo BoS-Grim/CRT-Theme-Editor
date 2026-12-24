@@ -1,7 +1,17 @@
 # Patch notes
 
 Newest first. To update, copy the files in [`sdcard/`](sdcard) over the old
-ones on the Pip-Boy's SD card (three since 1.4.0). Your saved style is kept.
+ones on the Pip-Boy's SD card (four since 1.7.2). Your saved style is kept.
+
+## 1.7.2 (24 December 2026)
+
+- The app opens again with the hum and the bars already running. It loaded
+  all of its code in one go, which needed about twice its size in memory for
+  a moment. With both running and many apps installed that no longer fitted,
+  and the Pip-Boy stayed on its loading screen. A small launcher now loads
+  the app in pieces. If it still can't load, the menu comes back after three
+  seconds. Copy `USER/crtline.js`, `USER/CRTLINE/APP.js` (new) and
+  `APPINFO/crtline.info`: all three are needed.
 
 ## 1.7.1 (20 December 2026)
 

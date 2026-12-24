@@ -51,12 +51,13 @@ wherever you are on the Pip-Boy. See [below](#crt-hum).
 
 ## Install
 
-Copy the three files in [`sdcard/`](sdcard) to the same places on the
+Copy the four files in [`sdcard/`](sdcard) to the same places on the
 Pip-Boy's SD card:
 
 | File in this repository       | Goes to on the SD card |
 | ----------------------------- | ---------------------- |
 | `sdcard/USER/crtline.js`      | `USER/crtline.js`      |
+| `sdcard/USER/CRTLINE/APP.js`  | `USER/CRTLINE/APP.js`  |
 | `sdcard/USER/CRTLINE/HUM.js`  | `USER/CRTLINE/HUM.js`  |
 | `sdcard/APPINFO/crtline.info` | `APPINFO/crtline.info` |
 
@@ -185,8 +186,8 @@ app (`RADIO BUTTON` since 1.5.0):
   already too broken up then, the hum plays without it and tries again every
   5 seconds (1.4.1 to 1.6.0 tidied memory first instead, which could freeze
   the Pip-Boy; see the 1.6.1 patch notes). Its code is its own
-  file, `USER/CRTLINE/HUM.js`, so the app needs about 1,800 blocks at most to
-  open.
+  file, `USER/CRTLINE/HUM.js`, and since 1.7.2 the app loads in pieces, so it
+  opens with the hum and the bars already running.
 - The hum was made with ElevenLabs ([elevenlabs.io](https://elevenlabs.io)).
 
 ### If the hum is quiet
@@ -453,10 +454,22 @@ flagged. How the hum sounded was not checked by ear in this test. In the
 simulator ([`test/`](test)): 388 checks, and 63 deliberate breaks of the
 build, each caught.
 
+Version 1.7.2, on the same unit (24 December 2026). With 1.7.1, 30 apps
+installed and the hum and bars running, the app ran out of memory while
+opening and stayed on the loading screen. With 1.7.2 it opened four times out
+of four from INV > APPS with both running (2,824 to 2,868 blocks free in the
+list, 1,888 to 2,070 with the app open), once of them right after a restart,
+with no error flagged, and left the saved look and settings as they were. In
+the PC build of the same interpreter it still opened with 2,400 free; 1.7.1
+failed there with 2,740. The way back to the menu after three seconds was not
+seen on the unit, as every load worked. Simulator: 392 checks, and the 63
+breaks.
+
 ## Patch notes
 
-Current version: **1.7.1**: once the hum is turned off, nothing of it runs
-any more, even when another app has hooked the Pip-Boy's sound after it.
+Current version: **1.7.2**: the app opens again with the hum and the bars
+already running, instead of staying on the loading screen. 1.7.1 made sure
+that nothing of the hum runs once it is turned off.
 1.7.0 made setting `CRT HUM` to `ON` ask first, with a warning about the
 memory it uses. 1.6.1 fixed a freeze that could happen when
 the hum started. 1.6.0 added `LINE COLOUR`, `FREE MEMORY AND EXIT`, and safety
@@ -469,8 +482,9 @@ Every version's changes are in
 [`source/`](source) holds the TypeScript source in the layout of the community
 repository,
 [CodyTolene/pip-boy-3000-mk-v-apps](https://github.com/CodyTolene/pip-boy-3000-mk-v-apps).
-`sdcard/USER/crtline.js` and `sdcard/USER/CRTLINE/HUM.js` are the files that
-repository's build makes from `APP.ts` and `HUM.ts`. The optional files its
+`sdcard/USER/crtline.js`, `sdcard/USER/CRTLINE/APP.js` and
+`sdcard/USER/CRTLINE/HUM.js` are the files that repository's build makes from
+`LAUNCH.ts`, `APP.ts` and `HUM.ts`. The optional files its
 `metadata.json` lists under `optional/` are the ones in
 [`optional-sounds/USER/CRTLINE/`](optional-sounds/USER/CRTLINE).
 [`tools/`](tools) has the script that builds the hum in pieces.
